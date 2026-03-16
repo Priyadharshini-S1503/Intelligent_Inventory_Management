@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Dashboard - Inventra</title>
+
+    <style>
+        body{
+            margin:0;
+            font-family:Segoe UI,Arial;
+            background:#f4f6f9;
+        }
+
+        .top{
+            background:#1e3a8a;
+            color:white;
+            padding:15px 25px;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+        }
+
+        .container{
+            padding:30px;
+        }
+
+        .box{
+            background:white;
+            padding:20px;
+            margin-bottom:30px;
+            border-radius:8px;
+            box-shadow:0 2px 10px rgba(0,0,0,.1);
+        }
+
+        table{
+            width:100%;
+            border-collapse:collapse;
+            margin-top:15px;
+        }
+
+        th,td{
+            border:1px solid #ccc;
+            padding:8px;
+            text-align:center;
+        }
+
+        th{
+            background:#2563eb;
+            color:white;
+        }
+
+        input,select{
+            padding:8px;
+            margin:5px 5px 5px 0;
+        }
+
+        button{
+            padding:6px 12px;
+            border:none;
+            border-radius:5px;
+            background:#2563eb;
+            color:white;
+            cursor:pointer;
+        }
+
+        button:hover{
+            background:#1e40af;
+        }
+
+        .danger{
+            background:red;
+        }
+
+        .danger:hover{
+            background:darkred;
+        }
+
+        .summary p{
+            margin:5px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<script>
+    // LOGIN COMMUNICATION CHECK
+    let user = JSON.parse(localStorage.getItem("currentUser"));
+
+    if(!user || user.role !== "ADMIN"){
+        alert("Access Denied! Please login as Admin.");
+        window.location.href = "login.html";
+    }
+</script>
+
+<div class="top">
+    <h2>Welcome Admin - " + (user ? user.name : "") + "</h2>
+    <button onclick="logout()">Logout</button>
+</div>
+
+<div class="container">
+
+    <!-- STOCK SUMMARY -->
+    <div class="box summary">
+        <h3>Stock Summary</h3>
+        <p>Total Products: <b id="totalProducts">0</b></p>
+        <p>Total Quantity: <b id="totalStock">0</b></p>
+    </div>
+
+    <!-- INVENTORY -->
+    <div class="box">
+        <h3>Manage Inventory</h3>
+
+        <input id="pname" placeholder="Product Name">
+        <input id="pstock" type="number" placeholder="Stock Quantity">
+        <button onclick="addProduct()">Add Product</button>
+
+        <table id="invTable">
+            <tr>
+                <th>Product</th>
+                <th>Stock</th>
+                <th>Delete</th>
+            </tr>
+        </table>
+    </div>
+
+    <!-- EMPLOYEES -->
+    <div class="box">
+        <h3>Employees List</h3>
+        <table id="empTable">
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+            </tr>
+        </table>
+    </div>
+
+    <!-- ASSIGN CUSTOMERS -->
+    <div class="box">
+        <h3>Assign Customer to Employee</h3>
+
+        <select id="custSelect"></select>
+        <select id="empSelect"></select>
+        <button onclick="assignCustomer()">Assign</button>
+
+        <p id="assignMsg" style="color:green;"></p>
+    </div>
+
+    <!-- ORDERS -->
+    <div class="box">
+        <h3>All Customer Orders</h3>
+
+        <table id="orderTable">
+            <tr>
+                <th>ID</th>
+                <th>Customer</th>
+                <th>Product</th>
+                <th>Qty</th>
+                <th>Status</th>
+                <th>Dispatch</th>
+            </tr>
+        </table>
+    </div>
+
+</div>
+
+<script>
+
+    let products = JSON.parse(localStorage.getItem("inventory")) || [];
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+    let assignments = JSON.parse(localStorage.getItem("assignments")) || [];
+
+    window.onload = function(){
+        loadSummary();
+        loadInventory();
+        loadEmployees();
+        loadDropdowns();
+        loadOrders();
+    };
+
+    /* SUMMARY */
+    function loadSummary(){
+        document.getElementById("totalProducts").innerText = products.length;
+
+        let totalQty = 0;
+        products.forEach(p => totalQty += p.stock || 0);
+
+        document.getElementById("totalStock").innerText = totalQty;
+    }
+
+    /* INVENTORY */
+    function addProduct(){
+        let name = document.getElementById("pname").value;
+        let stock = document.getElementById("pstock").value;
+
+        if(!name || !stock){
+            alert("Fill all fields!");
+            return;
+        }
+
+        products.push({
+            id: Date.now(),
+            name: name,
+            stock: Number(stock)
+        });
+
+        saveInventory();
+        loadInventory();
+        loadSummary();
+
+        document.getElementById("pname").value="";
+        document.getElementById("pstock").value="";
+    }
+
+    function loadInventory(){
+        let table = document.getElementById("invTable");
+
+        table.innerHTML = `
+            <tr>
+                <th>Product</th>
+                <th>Stock</th>
+                <th>Delete</th>
+            </tr>
+        `;
+
+        products.forEach((p,index)=>{
+            let row = table.insertRow();
+            row.innerHTML = `
+                <td>${p.name}</td>
+                <td>${p.stock}</td>
+                <td><button class="danger" onclick="deleteProduct(${index})">Delete</button></td>
+            `;
+        });
+    }
+
+    function deleteProduct(index){
+        products.splice(index,1);
+        saveInventory();
+        loadInventory();
+        loadSummary();
+    }
+
+    function saveInventory(){
+        localStorage.setItem("inventory", JSON.stringify(products));
+    }
+
+    /* EMPLOYEES */
+    function loadEmployees(){
+        let empTable = document.getElementById("empTable");
+
+        users.filter(u=>u.role==="EMPLOYEE").forEach(emp=>{
+            let row = empTable.insertRow();
+            row.innerHTML = `
+                <td>${emp.name}</td>
+                <td>${emp.email}</td>
+            `;
+        });
+    }
+
+    /* DROPDOWNS */
+    function loadDropdowns(){
+        let custSel = document.getElementById("custSelect");
+        let empSel = document.getElementById("empSelect");
+
+        custSel.innerHTML="";
+        empSel.innerHTML="";
+
+        users.filter(u=>u.role==="CUSTOMER").forEach(c=>{
+            custSel.innerHTML += `<option value="${c.email}">${c.name}</option>`;
+        });
+
+        users.filter(u=>u.role==="EMPLOYEE").forEach(e=>{
+            empSel.innerHTML += `<option value="${e.email}">${e.name}</option>`;
+        });
+    }
+
+    /* ASSIGN */
+    function assignCustomer(){
+        let cust = document.getElementById("custSelect").value;
+        let emp = document.getElementById("empSelect").value;
+
+        if(!cust || !emp){
+            alert("Select both fields!");
+            return;
+        }
+
+        assignments.push({customer:cust, employee:emp});
+        localStorage.setItem("assignments", JSON.stringify(assignments));
+
+        document.getElementById("assignMsg").innerText="Customer Assigned Successfully!";
+    }
+
+    /* ORDERS */
+    function loadOrders(){
+        let table = document.getElementById("orderTable");
+
+        orders.forEach(o=>{
+            let row = table.insertRow();
+            row.innerHTML = `
+                <td>${o.id}</td>
+                <td>${o.customer}</td>
+                <td>${o.product}</td>
+                <td>${o.qty}</td>
+                <td>${o.status}</td>
+                <td>${o.dispatch}</td>
+            `;
+        });
+    }
+
+    /* LOGOUT */
+    function logout(){
+        localStorage.removeItem("currentUser");
+        window.location.href="login.html";
+    }
+
+</script>
+
+</body>
+</html>

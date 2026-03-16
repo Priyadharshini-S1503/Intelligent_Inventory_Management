@@ -1,55 +1,46 @@
 package com.inventra.inventra.service;
 
-import java.util.UUID;
-
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.inventra.inventra.model.User;
 import com.inventra.inventra.repository.UserRepository;
+import com.inventra.inventra.security.JWTUtility;
 
 @Service
 public class AuthService {
 
     @Autowired
-    private UserRepository repo;
+    UserRepository repo;
 
     @Autowired
-    private EmailService emailService;
+    PasswordEncoder encoder;
 
-    // Forgot password
-    public String forgotPassword(String email){
+    @Autowired
+    JWTUtility jwt;
 
-        User user = repo.findByEmail(email);
+    public String register(User u){
 
-        if(user == null){
-            return "Email not found";
-        }
+        if(repo.findByUsername(u.getUsername()).isPresent())
+            return "User Exists";
 
-        String token = UUID.randomUUID().toString();
+        u.setPassword(encoder.encode(u.getPassword()));
 
-        user.setResetToken(token);
-        repo.save(user);
+        repo.save(u);
 
-        emailService.sendResetMail(email, token);
-
-        return "Reset link sent";
+        return "Registered";
     }
 
-    // Reset password
-    public String resetPassword(String token,String newPass){
+    public String login(String u,String p){
 
-        User user = repo.findByResetToken(token);
+        User user=repo.findByUsername(u).orElse(null);
 
-        if(user == null){
-            return "Invalid token";
-        }
+        if(user==null) return "Invalid User";
 
-        user.setPassword(newPass);
-        user.setResetToken(null);
+        if(!encoder.matches(p,user.getPassword()))
+            return "Wrong Password";
 
-        repo.save(user);
-
-        return "Password updated";
+        return jwt.generateToken(u,user.getRole().name());
     }
 }

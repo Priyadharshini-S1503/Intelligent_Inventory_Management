@@ -11,40 +11,31 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.*;
 
 @Component
-public class JwtAuthenticationFilter extends OncePerRequestFilter {
+public class JWTFilter extends OncePerRequestFilter {
 
     @Autowired
     private JWTUtility jwtUtility;
 
-
     @Override
     protected void doFilterInternal(
-
             HttpServletRequest request,
             HttpServletResponse response,
             FilterChain chain)
-
             throws ServletException, IOException {
-
 
         String header = request.getHeader("Authorization");
 
         String token = null;
         String email = null;
 
-
         if(header != null && header.startsWith("Bearer ")){
 
             token = header.substring(7);
-
-            // ✅ GET EMAIL
             email = jwtUtility.getEmailFromToken(token);
         }
-
 
         if(email != null &&
                 SecurityContextHolder.getContext().getAuthentication() == null){
@@ -66,6 +57,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     .setAuthentication(auth);
         }
 
-        chain.doFilter(request, response);
+        chain.doFilter(request,response);
     }
 }

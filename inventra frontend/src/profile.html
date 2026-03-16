@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Profile</title>
+    <style>
+        body{font-family:Segoe UI;background:#f8f9fc;padding:50px;}
+        .card{
+        background:white;
+        padding:30px;
+        border-radius:8px;
+        box-shadow:0 2px 10px rgba(0,0,0,.1);
+        width:400px;
+        }
+    </style>
+</head>
+<body>
+
+<script>
+    let user=JSON.parse(localStorage.getItem("currentUser"));
+    if(!user) window.location.href="login.html";
+</script>
+
+<div class="card">
+    <h2>Profile</h2>
+    <p><b>Name:</b> <span id="name"></span></p>
+    <p><b>Email:</b> <span id="email"></span></p>
+    <p><b>Role:</b> <span id="role"></span></p>
+</div>
+
+<script>
+    document.getElementById("name").innerText=user.name;
+    document.getElementById("email").innerText=user.email;
+    document.getElementById("role").innerText=user.role;
+</script>
+
+</body>
+</html>

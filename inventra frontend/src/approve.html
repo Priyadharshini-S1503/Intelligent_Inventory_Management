@@ -1,0 +1,34 @@
+<h3>Employee Approval</h3>
+
+<table id="t"></table>
+
+<script>
+    fetch("/admin/pending")
+    .then(r=>r.json())
+    .then(d=>{
+
+     let rows="";
+
+     d.forEach(u=>{
+
+      rows+=`
+       <tr>
+        <td>${u.email}</td>
+        <td>
+         <button onclick="approve(${u.id})">
+          Approve
+         </button>
+        </td>
+       </tr>`;
+     });
+
+     t.innerHTML=rows;
+    });
+
+    function approve(id){
+
+     fetch("/admin/approve/"+id,{method:"PUT"});
+     alert("Approved");
+     location.reload();
+    }
+</script>

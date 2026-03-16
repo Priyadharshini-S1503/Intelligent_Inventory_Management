@@ -1,36 +1,85 @@
-
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Welcome</title>
-    <link rel="stylesheet" href="./css/style.css">
+    <title>Inventra</title>
+
+    <style>
+
+        /* Reset */
+        *{
+         margin:0;
+         padding:0;
+         box-sizing:border-box;
+         font-family:Segoe UI, Arial;
+        }
+
+        /* Page Background */
+        body{
+         height:100vh;
+        background:linear-gradient(to right,#87cefa,#b0e0ff);
+         display:flex;
+         justify-content:center;
+         align-items:center;
+        }
+
+        /* Center Square Box */
+        .index-box{
+         width:320px;
+         height:320px;
+         background:white;
+         border-radius:12px;
+         display:flex;
+         flex-direction:column;
+         justify-content:center;
+         align-items:center;
+         text-align:center;
+         box-shadow:0 0 20px rgba(0,0,0,0.3);
+         padding:20px;
+        }
+
+        /* Title */
+        .index-box h2{
+         color:#1e3a8a;
+         margin-bottom:10px;
+        }
+
+        /* Subtitle */
+        .index-box p{
+         color:#555;
+         margin-bottom:25px;
+        }
+
+        /* Buttons */
+        .index-box button{
+         width:80%;
+         padding:10px;
+         margin:6px 0;
+         border:none;
+         border-radius:6px;
+         background:#2563eb;
+         color:white;
+         font-size:14px;
+         cursor:pointer;
+        }
+
+        .index-box button:hover{
+         background:#1d4ed8;
+        }
+
+    </style>
 </head>
 
 <body>
 
-<div class="card">
+<div class="index-box">
 
-    <h2>Welcome 👋</h2>
+    <h2>Inventra</h2>
+    <p>EV Inventory System</p>
 
-    <p>Inventra Intelligent Management System</p>
-
-    <button class="btn" onclick="goLogin()">Login</button>
-
-    <br><br>
-
-    <button class="btn" onclick="goRegister()">Register</button>
+    <button onclick="location.href='login.html'">Login</button>
+    <button onclick="location.href='register.html'">Register</button>
 
 </div>
-
-<script>
-    function goLogin(){
-        window.location.href = "login.html";
-    }
-
-    function goRegister(){
-        window.location.href = "register.html";
-    }
-</script>
 
 </body>
 </html>

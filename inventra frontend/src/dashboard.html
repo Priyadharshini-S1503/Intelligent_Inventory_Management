@@ -2,33 +2,98 @@
 <html>
 <head>
     <title>Dashboard</title>
-    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body{margin:0;font-family:Arial;background:#f4f6f9;}
+        .container{display:flex;height:100vh;}
+        .sidebar{
+        width:220px;
+        background:#4e73df;
+        color:white;
+        padding:20px;
+        }
+        .sidebar a{
+        display:block;
+        color:white;
+        padding:10px;
+        text-decoration:none;
+        margin:5px 0;
+        }
+        .sidebar a:hover{background:#2e59d9;}
+        .content{flex:1;padding:30px;}
+        .card{
+        background:white;
+        padding:20px;
+        margin-bottom:20px;
+        border-radius:8px;
+        box-shadow:0 0 10px rgba(0,0,0,.1);
+        }
+        ul{padding-left:20px;}
+    </style>
 </head>
-
 <body>
 
-<div class="dashboard">
+<div class="container">
 
-    <button class="logout" onclick="logout()">Logout</button>
+    <div class="sidebar" id="sidebar"></div>
 
-    <h2>Dashboard</h2>
+    <div class="content">
+        <h2>Welcome to EV Management</h2>
 
-    <p>Welcome to Inventra System</p>
+        <div class="card">
+            <p><b>Name:</b> <span id="name"></span></p>
+            <p><b>Role:</b> <span id="role"></span></p>
+        </div>
 
-    <div class="cards">
+        <div class="card">
+            <p>Total Products: <b id="products"></b></p>
+            <p>Total Orders: <b id="orders"></b></p>
+        </div>
 
-        <div class="card-box">Users</div>
-        <div class="card-box">Employees</div>
-        <div class="card-box">Inventory</div>
-        <div class="card-box">Orders</div>
-        <div class="card-box">Reports</div>
-        <div class="card-box">Settings</div>
+        <div class="card">
+            <h3>Low Stock Alerts</h3>
+            <ul id="lowList"></ul>
+        </div>
 
     </div>
-
 </div>
 
-<script src="js/app.js"></script>
+<script>
+    let user = JSON.parse(localStorage.getItem("currentUser"));
+    if(!user) location.href="login.html";
+
+    document.getElementById("name").innerText = user.name;
+    document.getElementById("role").innerText = user.role;
+
+    let inventoryData = JSON.parse(localStorage.getItem("inventory")) || [];
+    let ordersData = JSON.parse(localStorage.getItem("orders")) || [];
+
+    document.getElementById("products").innerText = inventoryData.length;
+    document.getElementById("orders").innerText = ordersData.length;
+
+    let lowList = document.getElementById("lowList");
+
+    inventoryData.forEach(p=>{
+    if(p.min !== undefined && p.stock <= p.min){
+    lowList.innerHTML += `<li style="color:red;">${p.name} is below minimum stock!</li>`;
+    }
+    });
+
+    let sidebar=document.getElementById("sidebar");
+
+    sidebar.innerHTML=`
+    <h3>EV System</h3>
+    <a href="dashboard.html">Dashboard</a>
+    ${user.role==="ADMIN"?'<a href="inventory.html">Inventory</a><a href="orders.html">Orders</a>':''}
+    ${user.role==="EMPLOYEE"?'<a href="orders.html">Manage Orders</a>':''}
+    ${user.role==="CUSTOMER"?'<a href="cart.html">Add To Cart</a><a href="orders.html">My Orders</a>':''}
+    <a href="#" onclick="logout()">Logout</a>
+    `;
+
+    function logout(){
+    localStorage.removeItem("currentUser");
+    location.href="login.html";
+    }
+</script>
 
 </body>
 </html>

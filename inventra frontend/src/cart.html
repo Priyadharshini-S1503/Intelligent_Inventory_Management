@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Add To Cart</title>
+    <style>
+        body{margin:0;font-family:Arial;background:#f4f6f9;}
+        .container{display:flex;height:100vh;}
+        .sidebar{
+        width:220px;
+        background:#4e73df;
+        color:white;
+        padding:20px;
+        }
+        .sidebar a{
+        display:block;
+        color:white;
+        padding:10px;
+        text-decoration:none;
+        margin:5px 0;
+        }
+        .sidebar a:hover{background:#2e59d9;}
+        .content{flex:1;padding:30px;}
+        .card{
+        background:white;
+        padding:15px;
+        margin:15px 0;
+        border-radius:8px;
+        box-shadow:0 0 8px rgba(0,0,0,.1);
+        }
+        .qty-box{
+        display:flex;
+        align-items:center;
+        margin-top:10px;
+        }
+        .qty-box button{
+        width:30px;
+        height:30px;
+        font-size:18px;
+        }
+        .qty-box span{
+        margin:0 10px;
+        font-size:18px;
+        }
+        .order-btn{
+        margin-top:10px;
+        padding:6px 12px;
+        background:#1cc88a;
+        color:white;
+        border:none;
+        cursor:pointer;
+        }
+    </style>
+</head>
+<body>
+
+<script>
+    let user = JSON.parse(localStorage.getItem("currentUser"));
+    if(!user || user.role!=="CUSTOMER") location.href="dashboard.html";
+</script>
+
+<div class="container">
+
+    <div class="sidebar">
+        <h3>EV System</h3>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="cart.html">Add To Cart</a>
+        <a href="orders.html">My Orders</a>
+        <a href="#" onclick="logout()">Logout</a>
+    </div>
+
+    <div class="content">
+
+        <h2>Add To Cart</h2>
+
+        <div id="list"></div>
+
+    </div>
+</div>
+
+<script>
+
+    let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
+    let orders = JSON.parse(localStorage.getItem("orders")) || [];
+
+    function render(){
+    list.innerHTML="";
+
+    inventory.forEach((p,index)=>{
+
+    list.innerHTML+=`
+    <div class="card">
+    <b>${p.name}</b><br>
+    Available Stock: ${p.stock}
+
+    <div class="qty-box">
+    <button onclick="decrease(${index})">-</button>
+    <span id="qty${index}">1</span>
+    <button onclick="increase(${index})">+</button>
+    </div>
+
+    <button class="order-btn" onclick="placeOrder(${index})">
+    Place Order
+    </button>
+    </div>
+    `;
+    });
+    }
+
+    function increase(i){
+    let qtySpan=document.getElementById("qty"+i);
+    let current=Number(qtySpan.innerText);
+
+    if(current < inventory[i].stock){
+    qtySpan.innerText=current+1;
+    }else{
+    alert("Not enough stock!");
+    }
+    }
+
+    function decrease(i){
+    let qtySpan=document.getElementById("qty"+i);
+    let current=Number(qtySpan.innerText);
+
+    if(current>1){
+    qtySpan.innerText=current-1;
+    }
+    }
+
+    function placeOrder(i){
+
+    let qty=Number(document.getElementById("qty"+i).innerText);
+
+    if(inventory[i].stock < qty){
+    alert("Stock not available!");
+    return;
+    }
+
+    orders.push({
+    id:Date.now(),
+    customer:user.name,
+    product:inventory[i].name,
+    quantity:qty,
+    status:"Pending",
+    dispatch:"Not Set"
+    });
+
+    inventory[i].stock -= qty;
+
+    localStorage.setItem("orders",JSON.stringify(orders));
+    localStorage.setItem("inventory",JSON.stringify(inventory));
+
+    alert("Order Placed Successfully!");
+    render();
+    }
+
+    function logout(){
+    localStorage.removeItem("currentUser");
+    location.href="login.html";
+    }
+
+    render();
+
+</script>
+
+</body>
+</html>

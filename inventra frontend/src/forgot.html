@@ -1,31 +1,104 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Forgot Password</title>
-    <link rel="stylesheet" href="css/style.css">
+    <title>Reset Password</title>
+
+    <style>
+        body{
+            margin:0;
+            height:100vh;
+            display:flex;
+            justify-content:center;
+            align-items:center;
+            background:linear-gradient(to right,#ff9966,#ff5e62);
+            font-family:Segoe UI;
+        }
+
+        .card{
+            width:350px;
+            padding:30px;
+            background:white;
+            border-radius:10px;
+            box-shadow:0 10px 25px rgba(0,0,0,0.2);
+            text-align:center;
+        }
+
+        input{
+            width:100%;
+            padding:10px;
+            margin:8px 0;
+        }
+
+        button{
+            width:100%;
+            padding:10px;
+            background:#ff5e62;
+            color:white;
+            border:none;
+            border-radius:5px;
+            cursor:pointer;
+        }
+
+        button:hover{
+            background:#e0484d;
+        }
+
+        #msg{
+            margin-top:10px;
+            color:red;
+        }
+    </style>
 </head>
 
 <body>
 
 <div class="card">
+    <h2>Reset Password</h2>
 
-    <h2>Forgot Password</h2>
+    <input type="email" id="email" placeholder="Enter Registered Email">
 
-    <p>Enter registered email</p>
+    <input type="password" id="newpass" placeholder="New Password">
 
-    <input type="email" id="email" placeholder="Email">
+    <button onclick="resetPassword()">Reset Password</button>
 
-    <div id="msg"></div>
-
-    <button class="btn" onclick="forgot()">Send Link</button>
-
-    <br><br>
-
-    <a href="login.html">Back to Login</a>
-
+    <p id="msg"></p>
 </div>
 
-<script src="js/app.js"></script>
+<script>
+
+    function resetPassword(){
+
+        let email=document.getElementById("email").value;
+        let newpass=document.getElementById("newpass").value;
+        let msg=document.getElementById("msg");
+
+        let users=JSON.parse(localStorage.getItem("users")) || [];
+
+        let user=users.find(u => u.email===email);
+
+        if(!user){
+            msg.innerText="Email not found!";
+            return;
+        }
+
+        if(newpass.length < 4){
+            msg.innerText="Password must be at least 4 characters!";
+            return;
+        }
+
+        user.password=newpass;
+
+        localStorage.setItem("users",JSON.stringify(users));
+
+        msg.style.color="green";
+        msg.innerText="Password Updated Successfully!";
+
+        setTimeout(()=>{
+            window.location.href="login.html";
+        },2000);
+    }
+
+</script>
 
 </body>
 </html>

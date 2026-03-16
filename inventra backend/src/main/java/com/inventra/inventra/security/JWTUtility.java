@@ -4,55 +4,43 @@ import java.util.Date;
 
 import org.springframework.stereotype.Component;
 
-import com.inventra.inventra.model.User;
-
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
-import io.jsonwebtoken.security.Keys;
-
-import javax.crypto.SecretKey;
 
 @Component
 public class JWTUtility {
 
-    private final SecretKey key =
-            Keys.secretKeyFor(SignatureAlgorithm.HS256);
+    private final String SECRET = "inventra-secret-key";
 
-    private final long EXPIRATION = 86400000; // 1 day
-
-
-    // Generate JWT using EMAIL
-    public String generateToken(User user){
+    public String generateToken(String user, String role) {
 
         return Jwts.builder()
-
-                .setSubject(user.getEmail()) // ✅ USE EMAIL
-
+                .setSubject(user)
+                .claim("role", role)
                 .setIssuedAt(new Date())
-
-                .setExpiration(
-                        new Date(System.currentTimeMillis() + EXPIRATION)
-                )
-
-                .signWith(key)
-
+                .setExpiration(new Date(System.currentTimeMillis() + 86400000))
+                .signWith(SignatureAlgorithm.HS256, SECRET)
                 .compact();
     }
 
+    public String getEmailFromToken(String token) {
+        return getClaims(token).getSubject();
+    }
 
-    // Get Email from Token
-    public String getEmailFromToken(String token){
+    public String getRoleFromToken(String token) {
+        return (String) getClaims(token).get("role");
+    }
 
-        return Jwts.parserBuilder()
+    public boolean isTokenExpired(String token) {
+        return getClaims(token).getExpiration().before(new Date());
+    }
 
-                .setSigningKey(key)
+    private Claims getClaims(String token) {
 
-                .build()
-
+        return Jwts.parser()
+                .setSigningKey(SECRET)
                 .parseClaimsJws(token)
-
-                .getBody()
-
-                .getSubject();
+                .getBody();
     }
 }

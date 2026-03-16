@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Orders</title>
+    <style>
+        body{margin:0;font-family:Arial;background:#f4f6f9;}
+        .container{display:flex;height:100vh;}
+        .sidebar{width:220px;background:#4e73df;color:white;padding:20px;}
+        .sidebar a{display:block;color:white;padding:10px;text-decoration:none;margin:5px 0;}
+        .content{flex:1;padding:30px;}
+        table{width:100%;background:white;border-collapse:collapse;}
+        th,td{padding:10px;border:1px solid #ddd;text-align:center;}
+        button{padding:5px;}
+    </style>
+</head>
+<body>
+
+<script>
+    let user=JSON.parse(localStorage.getItem("currentUser"));
+    if(!user) location.href="login.html";
+</script>
+
+<div class="container">
+
+    <div class="sidebar" id="side"></div>
+
+    <div class="content">
+        <h2>Orders</h2>
+        <table id="table"></table>
+    </div>
+
+</div>
+
+<script>
+    let orders=JSON.parse(localStorage.getItem("orders"))||[];
+
+    if(user.role==="ADMIN"){
+    side.innerHTML=`<h3>EV</h3>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="inventory.html">Inventory</a>
+    <a href="orders.html">Orders</a>
+    <a href="#" onclick="logout()">Logout</a>`;
+    }
+
+    if(user.role==="EMPLOYEE"){
+    side.innerHTML=`<h3>EV</h3>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="orders.html">Manage Orders</a>
+    <a href="#" onclick="logout()">Logout</a>`;
+    }
+
+    if(user.role==="CUSTOMER"){
+    side.innerHTML=`<h3>EV</h3>
+    <a href="dashboard.html">Dashboard</a>
+    <a href="cart.html">Add To Cart</a>
+    <a href="orders.html">My Orders</a>
+    <a href="#" onclick="logout()">Logout</a>`;
+    }
+
+    function render(){
+    table.innerHTML="<tr><th>ID</th><th>Customer</th><th>Product</th><th>Status</th><th>Dispatch</th><th>Action</th></tr>";
+
+    orders.forEach((o,i)=>{
+
+    if(user.role==="CUSTOMER" && o.customer!==user.name) return;
+
+    let action="";
+
+    if(user.role==="EMPLOYEE"){
+    if(o.status==="Pending"){
+    action=`<button onclick="approve(${i})">Take</button>
+    <button onclick="decline(${i})">Decline</button>`;
+    }
+    if(o.status==="Approved"){
+    action=`<input type="date" id="d${i}">
+    <button onclick="dispatch(${i})">Dispatch</button>`;
+    }
+    }
+
+    table.innerHTML+=`
+    <tr>
+    <td>${o.id}</td>
+    <td>${o.customer}</td>
+    <td>${o.product}</td>
+    <td>${o.status}</td>
+    <td>${o.dispatch}</td>
+    <td>${action}</td>
+    </tr>`;
+    });
+    }
+    render();
+
+    function approve(i){
+    orders[i].status="Approved";
+    save();
+    }
+    function decline(i){
+    orders[i].status="Declined";
+    save();
+    }
+    function dispatch(i){
+    let date=document.getElementById("d"+i).value;
+    orders[i].dispatch=date;
+    orders[i].status="Dispatched";
+    save();
+    }
+
+    function save(){
+    localStorage.setItem("orders",JSON.stringify(orders));
+    render();
+    }
+
+    function logout(){
+    localStorage.removeItem("currentUser");
+    location.href="login.html";
+    }
+</script>
+
+</body>
+</html>

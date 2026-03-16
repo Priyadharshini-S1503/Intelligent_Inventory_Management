@@ -1,43 +1,26 @@
 package com.inventra.inventra.controller;
 
-import java.util.Map;
-
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.beans.factory.annotation.Autowired;
 
+import com.inventra.inventra.model.User;
 import com.inventra.inventra.service.AuthService;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping("/auth")
 @CrossOrigin
 public class AuthController {
 
     @Autowired
-    private AuthService service;
+    AuthService service;
 
-    // Forgot
-    @PostMapping("/forgot")
-    public ResponseEntity<String> forgot(
-            @RequestBody Map<String,String> data){
-
-        String email = data.get("email");
-
-        return ResponseEntity.ok(
-                service.forgotPassword(email)
-        );
+    @PostMapping("/register")
+    public String register(@RequestBody User u){
+        return service.register(u);
     }
 
-    // Reset
-    @PostMapping("/reset")
-    public ResponseEntity<String> reset(
-            @RequestBody Map<String,String> data){
-
-        String token = data.get("token");
-        String pass = data.get("password");
-
-        return ResponseEntity.ok(
-                service.resetPassword(token,pass)
-        );
+    @PostMapping("/login")
+    public String login(@RequestBody User u){
+        return service.login(u.getUsername(),u.getPassword());
     }
 }

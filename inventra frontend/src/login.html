@@ -2,32 +2,123 @@
 <html>
 <head>
     <title>Login</title>
-    <link rel="stylesheet" href="css/style.css">
+    <style>
+        body{
+        margin:0;
+        height:100vh;
+        display:flex;
+        justify-content:center;
+        align-items:center;
+        background:linear-gradient(to right,#4e73df,#1cc88a);
+        font-family:Arial;
+        }
+        .card{
+        background:white;
+        padding:30px;
+        width:350px;
+        border-radius:10px;
+        box-shadow:0 0 15px rgba(0,0,0,.3);
+        text-align:center;
+        }
+        input{
+        width:100%;
+        padding:10px;
+        margin:10px 0;
+        }
+        button{
+        width:100%;
+        padding:10px;
+        background:#4e73df;
+        color:white;
+        border:none;
+        cursor:pointer;
+        border-radius:5px;
+        }
+        button:hover{
+        background:#2e59d9;
+        }
+        a{
+        display:block;
+        margin-top:10px;
+        text-align:center;
+        cursor:pointer;
+        text-decoration:none;
+        }
+        .register-link{
+        margin-top:15px;
+        font-size:14px;
+        }
+        .register-link span{
+        color:#4e73df;
+        font-weight:bold;
+        cursor:pointer;
+        }
+        .register-link span:hover{
+        text-decoration:underline;
+        }
+        #msg{
+        color:red;
+        margin-top:10px;
+        }
+    </style>
 </head>
-
 <body>
 
 <div class="card">
-
-    <h2>Login</h2>
+    <h2>EV Management Login</h2>
 
     <input type="email" id="email" placeholder="Email">
-
     <input type="password" id="password" placeholder="Password">
 
-    <div id="msg"></div>
+    <button onclick="login()">Login</button>
 
-    <button class="btn" onclick="login()">Login</button>
+    <a onclick="forgot()">Forgot Password?</a>
 
-    <br><br>
+    <!-- NEW REGISTER SECTION -->
+    <div class="register-link">
+        Don’t have an account?
+        <span onclick="goRegister()">REGISTER</span>
+    </div>
 
-    <a href="forgot.html">Forgot Password?</a>
-    <br>
-    <a href="register.html">Create Account</a>
+    <p id="msg"></p>
 
 </div>
 
-<script src="js/app.js"></script>
+<script>
+    function login(){
+
+    let emailValue = document.getElementById("email").value;
+    let passwordValue = document.getElementById("password").value;
+    let msg = document.getElementById("msg");
+
+    if(emailValue==="" || passwordValue===""){
+    msg.innerText="Please fill all fields!";
+    return;
+    }
+
+    let users = JSON.parse(localStorage.getItem("users")) || [];
+
+    let user = users.find(u =>
+    u.email === emailValue &&
+    u.password === passwordValue
+    );
+
+    if(user){
+    localStorage.setItem("currentUser", JSON.stringify(user));
+    window.location.href = "dashboard.html";
+    }else{
+    msg.innerText="Invalid Login!";
+    }
+    }
+
+    function forgot(){
+    alert("Contact Admin to reset password.");
+    }
+
+    function goRegister(){
+    window.location.href = "register.html";
+    }
+</script>
 
 </body>
 </html>
