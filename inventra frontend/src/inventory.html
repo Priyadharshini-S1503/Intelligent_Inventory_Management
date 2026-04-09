@@ -1,192 +1,191 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Inventory</title>
-    <style>
-        body{margin:0;font-family:Arial;background:#f4f6f9;}
-        .container{display:flex;height:100vh;}
-        .sidebar{
-        width:220px;
-        background:#4e73df;
-        color:white;
-        padding:20px;
-        }
-        .sidebar a{
-        display:block;
-        color:white;
-        padding:10px;
-        text-decoration:none;
-        margin:5px 0;
-        }
-        .sidebar a:hover{background:#2e59d9;}
-        .content{flex:1;padding:30px;}
-        table{
-        width:100%;
-        background:white;
-        border-collapse:collapse;
-        margin-top:20px;
-        }
-        th,td{
-        padding:10px;
-        border:1px solid #ddd;
-        text-align:center;
-        }
-        button{
-        padding:5px 10px;
-        margin:2px;
-        }
-        input{
-        padding:8px;
-        margin:5px;
-        }
-    </style>
-</head>
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Inventra – Inventory</title>
+    <link rel="stylesheet" href="css/style.css"></head>
 <body>
-
-<script>
-    let user = JSON.parse(localStorage.getItem("currentUser"));
-    if(!user || user.role!=="ADMIN") location.href="dashboard.html";
-</script>
-
-<div class="container">
-
-    <div class="sidebar">
-        <h3>EV System</h3>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="inventory.html">Inventory</a>
-        <a href="orders.html">Orders</a>
-        <a href="#" onclick="logout()">Logout</a>
-    </div>
-
-    <div class="content">
-
-        <h2>Inventory Management</h2>
-
-        <input id="pname" placeholder="Product Name">
-        <input id="pstock" type="number" placeholder="Stock">
-        <input id="pmin" type="number" placeholder="Minimum Stock">
-        <button onclick="add()">Add Product</button>
-
-        <table id="table"></table>
-
-    </div>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span>📦</span> Inventra</div>
+        <nav class="sidebar-nav" id="sideNav"></nav>
+        <div class="sidebar-footer">
+            <div style="font-size:13px;color:#94a3b8;margin-bottom:10px;" id="userInfo"></div>
+            <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <div><h1>Inventory</h1><p>Manage products and stock levels</p></div>
+            <button class="btn btn-primary" onclick="openModal('addModal')" id="addBtn" style="display:none;">+ Add Product</button>
+        </div>
+        <div class="toolbar">
+            <div class="search-box"><input type="text" id="searchInput" placeholder="Search products..." oninput="filterTable()"></div>
+            <select class="form-control" id="statusFilter" onchange="filterTable()"><option value="">All Status</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select>
+            <select class="form-control" id="stockFilter" onchange="filterTable()"><option value="">All Stock</option><option value="low">Low Stock</option><option value="out">Out of Stock</option></select>
+        </div>
+        <div class="card"><div class="card-body" style="padding:0;"><div class="table-wrapper">
+            <table><thead><tr><th>SKU</th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th>Min</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="productTable"><tr><td colspan="8" style="text-align:center;padding:30px;color:#94a3b8;">Loading...</td></tr></tbody></table>
+        </div></div></div>
+    </main>
 </div>
-
-<!-- Popup -->
-<div id="popup" style="
-display:none;
-position:fixed;
-top:0;
-left:0;
-width:100%;
-height:100%;
-background:rgba(0,0,0,0.5);
-justify-content:center;
-align-items:center;
-">
-    <div style="
-background:white;
-padding:30px;
-border-radius:10px;
-text-align:center;
-width:300px;
-">
-        <h3 id="popupText"></h3>
-        <button onclick="closePopup()">OK</button>
-    </div>
+<!-- Add/Edit Modal -->
+<div class="modal-overlay" id="addModal">
+    <div class="modal"><div class="modal-header">
+        <h3 id="modalTitle">Add Product</h3>
+        <button class="modal-close" onclick="closeModal('addModal')">✕</button></div>
+        <div class="modal-body">
+            <input type="hidden" id="productId">
+            <div class="form-row">
+                <div class="form-group"><label>SKU *</label><input type="text" id="sku" class="form-control" placeholder="PRD-001"></div>
+                <div class="form-group"><label>Name *</label><input type="text" id="pname" class="form-control"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Category *</label><input type="text" id="category" class="form-control"></div>
+                <div class="form-group"><label>Supplier</label><input type="text" id="supplier" class="form-control"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Unit Price ₹ *</label><input type="number" id="unitPrice" class="form-control" step="0.01"></div>
+                <div class="form-group"><label>Initial Stock</label><input type="number" id="stockQty" class="form-control" value="0"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Min Stock Level</label><input type="number" id="minStock" class="form-control" value="10"></div>
+                <div class="form-group"><label>Status</label>
+                    <select id="pstatus" class="form-control"><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option></select></div>
+            </div>
+            <div class="form-group"><label>Description</label><textarea id="pdesc" class="form-control" rows="2"></textarea></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('addModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="saveProduct()">Save Product</button>
+        </div></div>
 </div>
-
+<!-- Stock Modal -->
+<div class="modal-overlay" id="stockModal">
+    <div class="modal" style="width:380px;"><div class="modal-header">
+        <h3 id="stockModalTitle">Stock In</h3>
+        <button class="modal-close" onclick="closeModal('stockModal')">✕</button></div>
+        <div class="modal-body">
+            <input type="hidden" id="stockProductId"><input type="hidden" id="stockAction">
+            <div class="form-group"><label>Product</label><input type="text" id="stockProductName" class="form-control" readonly></div>
+            <div class="form-group"><label>Quantity *</label><input type="number" id="stockQtyAction" class="form-control" min="1"></div>
+            <div class="form-group"><label>Notes</label><input type="text" id="stockNotes" class="form-control"></div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeModal('stockModal')">Cancel</button>
+            <button class="btn btn-primary" onclick="submitStock()">Confirm</button>
+        </div></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="js/api.js"></script>
 <script>
+    requireAuth();
+    const user = getUser();
+    document.getElementById("userInfo").textContent = user.username + " (" + user.role + ")";
+    if (user.role === "ADMIN") document.getElementById("addBtn").style.display = "inline-flex";
+    const navLinks = {
+      ADMIN:    [["admindashboard.html","🏠 Dashboard"],["inventory.html","📋 Inventory"],["orders.html","🔄 Transactions"],["reports.html","📊 Reports"],["profile.html","👤 Profile"]],
+      EMPLOYEE: [["employee.html","🏠 Dashboard"],["inventory.html","📋 Inventory"],["orders.html","🔄 Transactions"],["profile.html","👤 Profile"]],
+      CUSTOMER: [["customer.html","🏠 Home"],["profile.html","👤 Profile"]],
+    };
+    document.getElementById("sideNav").innerHTML = (navLinks[user.role]||navLinks.EMPLOYEE).map(([h,l])=>
+      `<a class="nav-item${h.includes("inventory")?" active":""}" href="${h}"><span class="icon">${l.split(" ")[0]}</span> ${l.split(" ").slice(1).join(" ")}</a>`).join("");
+    let allProducts = [];
 
-    let inventory = JSON.parse(localStorage.getItem("inventory")) || [];
-
-    function add(){
-    if(!pname.value || !pstock.value || !pmin.value){
-    alert("Fill all fields");
-    return;
+    async function loadProducts() {
+      const res = await api("GET", "/products");
+      if (res.success) { allProducts = res.data; renderTable(allProducts); }
     }
 
-    inventory.push({
-    id:Date.now(),
-    name:pname.value,
-    stock:Number(pstock.value),
-    min:Number(pmin.value)
-    });
-
-    save();
-    clearForm();
+    function renderTable(products) {
+      const tbody = document.getElementById("productTable");
+      if (!products.length) { tbody.innerHTML = "<tr><td colspan='8' style='text-align:center;padding:30px;color:#94a3b8;'>No products found</td></tr>"; return; }
+      tbody.innerHTML = products.map(p => {
+        const sc = p.stockQuantity===0?"badge-danger":p.stockQuantity<=p.minStockLevel?"badge-warning":"badge-success";
+        const sl = p.stockQuantity===0?"Out of Stock":p.stockQuantity<=p.minStockLevel?"Low Stock":p.stockQuantity;
+        return `<tr>
+          <td><code>${p.sku}</code></td><td><strong>${p.name}</strong></td>
+          <td>${p.category}</td><td>₹${p.unitPrice}</td>
+          <td><span class="badge ${sc}">${sl}</span></td><td>${p.minStockLevel}</td>
+          <td><span class="badge ${p.status==="ACTIVE"?"badge-success":"badge-secondary"}">${p.status}</span></td>
+          <td style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-success btn-sm" onclick="openStock(${p.id},'${p.name}','in')">↑ In</button>
+            <button class="btn btn-danger btn-sm" onclick="openStock(${p.id},'${p.name}','out')">↓ Out</button>
+            ${user.role==="ADMIN"?`<button class="btn btn-secondary btn-sm" onclick='editProduct(${JSON.stringify(p).replace(/'/g,"&apos;")})'>✏️</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteProduct(${p.id})">🗑️</button>`:""}
+          </td></tr>`;
+      }).join("");
     }
 
-    function inc(i){
-    inventory[i].stock++;
-    save();
+    function filterTable() {
+      const s = document.getElementById("searchInput").value.toLowerCase();
+      const st = document.getElementById("statusFilter").value;
+      const sk = document.getElementById("stockFilter").value;
+      renderTable(allProducts.filter(p => {
+        const ms = p.name.toLowerCase().includes(s)||p.sku.toLowerCase().includes(s)||p.category.toLowerCase().includes(s);
+        const mst = !st || p.status === st;
+        const msk = !sk || (sk==="out"&&p.stockQuantity===0) || (sk==="low"&&p.stockQuantity>0&&p.stockQuantity<=p.minStockLevel);
+        return ms && mst && msk;
+      }));
     }
 
-    function dec(i){
-    if(inventory[i].stock>0){
-    inventory[i].stock--;
-    checkLowStock(inventory[i]);
-    save();
-    }
-    }
+    function openModal(id) { document.getElementById(id).classList.add("open"); }
+    function closeModal(id) { document.getElementById(id).classList.remove("open"); }
 
-    function del(i){
-    inventory.splice(i,1);
-    save();
-    }
-
-    function save(){
-    localStorage.setItem("inventory",JSON.stringify(inventory));
-    render();
-    }
-
-    function render(){
-    table.innerHTML="<tr><th>Name</th><th>Stock</th><th>Min</th><th>Action</th></tr>";
-
-    inventory.forEach((p,i)=>{
-    table.innerHTML+=`
-    <tr>
-    <td>${p.name}</td>
-    <td>${p.stock}</td>
-    <td>${p.min}</td>
-    <td>
-    <button onclick="inc(${i})">+</button>
-    <button onclick="dec(${i})">-</button>
-    <button onclick="del(${i})">Delete</button>
-    </td>
-    </tr>`;
-    });
+    function editProduct(p) {
+      document.getElementById("modalTitle").textContent = "Edit Product";
+      document.getElementById("productId").value = p.id;
+      document.getElementById("sku").value = p.sku;
+      document.getElementById("pname").value = p.name;
+      document.getElementById("category").value = p.category;
+      document.getElementById("supplier").value = p.supplier || "";
+      document.getElementById("unitPrice").value = p.unitPrice;
+      document.getElementById("stockQty").value = p.stockQuantity;
+      document.getElementById("minStock").value = p.minStockLevel;
+      document.getElementById("pstatus").value = p.status;
+      document.getElementById("pdesc").value = p.description || "";
+      openModal("addModal");
     }
 
-    function checkLowStock(product){
-    if(product.stock <= product.min){
-    showPopup("⚠ Low Stock Alert: " + product.name);
-    }
-    }
-
-    function showPopup(message){
-    document.getElementById("popupText").innerText = message;
-    document.getElementById("popup").style.display="flex";
-    }
-
-    function closePopup(){
-    document.getElementById("popup").style.display="none";
-    }
-
-    function clearForm(){
-    pname.value="";
-    pstock.value="";
-    pmin.value="";
+    async function saveProduct() {
+      const id = document.getElementById("productId").value;
+      const data = {
+        sku: document.getElementById("sku").value, name: document.getElementById("pname").value,
+        category: document.getElementById("category").value, supplier: document.getElementById("supplier").value,
+        unitPrice: parseFloat(document.getElementById("unitPrice").value),
+        stockQuantity: parseInt(document.getElementById("stockQty").value)||0,
+        minStockLevel: parseInt(document.getElementById("minStock").value)||10,
+        status: document.getElementById("pstatus").value, description: document.getElementById("pdesc").value
+      };
+      const res = id ? await api("PUT", `/products/${id}`, data) : await api("POST", "/products", data);
+      if (res.success) { showToast(res.message); closeModal("addModal"); loadProducts(); }
+      else showToast(res.message, "error");
     }
 
-    function logout(){
-    localStorage.removeItem("currentUser");
-    location.href="login.html";
+    async function deleteProduct(id) {
+      if (!confirm("Delete this product?")) return;
+      const res = await api("DELETE", `/products/${id}`);
+      if (res.success) { showToast("Product deleted"); loadProducts(); }
+      else showToast(res.message, "error");
     }
 
-    render();
+    function openStock(id, name, action) {
+      document.getElementById("stockProductId").value = id;
+      document.getElementById("stockProductName").value = name;
+      document.getElementById("stockAction").value = action;
+      document.getElementById("stockModalTitle").textContent = action==="in" ? "↑ Stock In" : "↓ Stock Out";
+      document.getElementById("stockQtyAction").value = "";
+      document.getElementById("stockNotes").value = "";
+      openModal("stockModal");
+    }
 
-</script>
-
-</body>
-</html>
+    async function submitStock() {
+      const id = document.getElementById("stockProductId").value;
+      const action = document.getElementById("stockAction").value;
+      const qty = parseInt(document.getElementById("stockQtyAction").value);
+      const notes = document.getElementById("stockNotes").value;
+      if (!qty || qty <= 0) { showToast("Enter a valid quantity", "error"); return; }
+      const res = await api("POST", `/products/${id}/stock-${action}`, { quantity: qty, notes });
+      if (res.success) { showToast(res.message); closeModal("stockModal"); loadProducts(); }
+      else showToast(res.message, "error");
+    }
+    loadProducts();
+</script></body></html>

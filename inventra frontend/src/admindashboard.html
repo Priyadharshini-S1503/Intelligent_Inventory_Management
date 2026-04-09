@@ -1,319 +1,127 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Admin Dashboard - Inventra</title>
-
-    <style>
-        body{
-            margin:0;
-            font-family:Segoe UI,Arial;
-            background:#f4f6f9;
-        }
-
-        .top{
-            background:#1e3a8a;
-            color:white;
-            padding:15px 25px;
-            display:flex;
-            justify-content:space-between;
-            align-items:center;
-        }
-
-        .container{
-            padding:30px;
-        }
-
-        .box{
-            background:white;
-            padding:20px;
-            margin-bottom:30px;
-            border-radius:8px;
-            box-shadow:0 2px 10px rgba(0,0,0,.1);
-        }
-
-        table{
-            width:100%;
-            border-collapse:collapse;
-            margin-top:15px;
-        }
-
-        th,td{
-            border:1px solid #ccc;
-            padding:8px;
-            text-align:center;
-        }
-
-        th{
-            background:#2563eb;
-            color:white;
-        }
-
-        input,select{
-            padding:8px;
-            margin:5px 5px 5px 0;
-        }
-
-        button{
-            padding:6px 12px;
-            border:none;
-            border-radius:5px;
-            background:#2563eb;
-            color:white;
-            cursor:pointer;
-        }
-
-        button:hover{
-            background:#1e40af;
-        }
-
-        .danger{
-            background:red;
-        }
-
-        .danger:hover{
-            background:darkred;
-        }
-
-        .summary p{
-            margin:5px 0;
-        }
-    </style>
-</head>
-
-<body>
-
+<script src="js/api.js"></script>
 <script>
-    // LOGIN COMMUNICATION CHECK
-    let user = JSON.parse(localStorage.getItem("currentUser"));
+    // 🔒 Auth Check
+    requireAuth();
 
-    if(!user || user.role !== "ADMIN"){
-        alert("Access Denied! Please login as Admin.");
+    const user = getUser();
+
+    // 🛑 If no user → go to login
+    if (!user) {
         window.location.href = "login.html";
-    }
-</script>
-
-<div class="top">
-    <h2>Welcome Admin - " + (user ? user.name : "") + "</h2>
-    <button onclick="logout()">Logout</button>
-</div>
-
-<div class="container">
-
-    <!-- STOCK SUMMARY -->
-    <div class="box summary">
-        <h3>Stock Summary</h3>
-        <p>Total Products: <b id="totalProducts">0</b></p>
-        <p>Total Quantity: <b id="totalStock">0</b></p>
-    </div>
-
-    <!-- INVENTORY -->
-    <div class="box">
-        <h3>Manage Inventory</h3>
-
-        <input id="pname" placeholder="Product Name">
-        <input id="pstock" type="number" placeholder="Stock Quantity">
-        <button onclick="addProduct()">Add Product</button>
-
-        <table id="invTable">
-            <tr>
-                <th>Product</th>
-                <th>Stock</th>
-                <th>Delete</th>
-            </tr>
-        </table>
-    </div>
-
-    <!-- EMPLOYEES -->
-    <div class="box">
-        <h3>Employees List</h3>
-        <table id="empTable">
-            <tr>
-                <th>Name</th>
-                <th>Email</th>
-            </tr>
-        </table>
-    </div>
-
-    <!-- ASSIGN CUSTOMERS -->
-    <div class="box">
-        <h3>Assign Customer to Employee</h3>
-
-        <select id="custSelect"></select>
-        <select id="empSelect"></select>
-        <button onclick="assignCustomer()">Assign</button>
-
-        <p id="assignMsg" style="color:green;"></p>
-    </div>
-
-    <!-- ORDERS -->
-    <div class="box">
-        <h3>All Customer Orders</h3>
-
-        <table id="orderTable">
-            <tr>
-                <th>ID</th>
-                <th>Customer</th>
-                <th>Product</th>
-                <th>Qty</th>
-                <th>Status</th>
-                <th>Dispatch</th>
-            </tr>
-        </table>
-    </div>
-
-</div>
-
-<script>
-
-    let products = JSON.parse(localStorage.getItem("inventory")) || [];
-    let users = JSON.parse(localStorage.getItem("users")) || [];
-    let orders = JSON.parse(localStorage.getItem("orders")) || [];
-    let assignments = JSON.parse(localStorage.getItem("assignments")) || [];
-
-    window.onload = function(){
-        loadSummary();
-        loadInventory();
-        loadEmployees();
-        loadDropdowns();
-        loadOrders();
-    };
-
-    /* SUMMARY */
-    function loadSummary(){
-        document.getElementById("totalProducts").innerText = products.length;
-
-        let totalQty = 0;
-        products.forEach(p => totalQty += p.stock || 0);
-
-        document.getElementById("totalStock").innerText = totalQty;
+        throw new Error("User not found");
     }
 
-    /* INVENTORY */
-    function addProduct(){
-        let name = document.getElementById("pname").value;
-        let stock = document.getElementById("pstock").value;
+    // 🛑 If not admin → redirect
+    if (user.role !== "ADMIN") {
+        redirectByRole(user.role);
+        throw new Error("Unauthorized access");
+    }
 
-        if(!name || !stock){
-            alert("Fill all fields!");
-            return;
+    // ✅ Safe to use user
+    document.getElementById("userInfo").textContent = user.username + " (Admin)";
+    document.getElementById("dateTime").textContent = new Date().toLocaleString();
+
+    // 📊 Load Dashboard Data
+    async function loadDashboard() {
+        try {
+            const [pRes, aRes, tRes] = await Promise.all([
+                api("GET", "/products"),
+                api("GET", "/alerts/active"),
+                api("GET", "/transactions")
+            ]);
+
+            // 📦 Products
+            if (pRes.success) {
+                const p = pRes.data;
+                document.getElementById("totalProducts").textContent = p.length;
+                document.getElementById("inStock").textContent =
+                    p.filter(x => x.stockQuantity > x.minStockLevel).length;
+                document.getElementById("outOfStock").textContent =
+                    p.filter(x => x.stockQuantity === 0).length;
+            }
+
+            // 🔔 Alerts
+            if (aRes.success) {
+                document.getElementById("activeAlerts").textContent = aRes.data.length;
+                document.getElementById("alertBadge").textContent = aRes.data.length;
+
+                const el = document.getElementById("alertsContainer");
+
+                el.innerHTML = aRes.data.length
+                    ? aRes.data.slice(0, 5).map(a => `
+                        <div class="alert-card ${a.severity.toLowerCase()}" style="margin-bottom:10px;">
+                            <span class="alert-icon">
+                                ${a.alertType === "OUT_OF_STOCK" ? "🔴" : "🟡"}
+                            </span>
+                            <div style="flex:1;">
+                                <div class="alert-title">
+                                    ${a.productName} — ${a.alertType.replace("_"," ")}
+                                </div>
+                                <div class="alert-msg">${a.message}</div>
+                            </div>
+                            <button class="btn btn-sm btn-success" onclick="resolveAlert(${a.id})">
+                                Resolve
+                            </button>
+                        </div>
+                    `).join("")
+                    : "<p style='color:#16a34a;text-align:center;'>✅ No active alerts.</p>";
+            }
+
+            // 🔄 Transactions
+            if (tRes.success) {
+                document.getElementById("totalTxns").textContent = tRes.data.length;
+
+                document.getElementById("recentTxns").innerHTML =
+                    tRes.data.slice(-5).reverse().map(t => `
+                        <tr>
+                            <td>${t.productName}</td>
+                            <td>
+                                <span class="badge ${
+                                    t.transactionType === "STOCK_IN"
+                                        ? "badge-success"
+                                        : "badge-danger"
+                                }">
+                                    ${t.transactionType.replace("_"," ")}
+                                </span>
+                            </td>
+                            <td>${t.quantity}</td>
+                            <td>${t.performedBy || "–"}</td>
+                            <td style="font-size:12px;">
+                                ${new Date(t.transactionDate).toLocaleString()}
+                            </td>
+                        </tr>
+                    `).join("");
+            }
+
+        } catch (err) {
+            console.error(err);
+            showToast("Error loading dashboard", "error");
         }
-
-        products.push({
-            id: Date.now(),
-            name: name,
-            stock: Number(stock)
-        });
-
-        saveInventory();
-        loadInventory();
-        loadSummary();
-
-        document.getElementById("pname").value="";
-        document.getElementById("pstock").value="";
     }
 
-    function loadInventory(){
-        let table = document.getElementById("invTable");
-
-        table.innerHTML = `
-            <tr>
-                <th>Product</th>
-                <th>Stock</th>
-                <th>Delete</th>
-            </tr>
-        `;
-
-        products.forEach((p,index)=>{
-            let row = table.insertRow();
-            row.innerHTML = `
-                <td>${p.name}</td>
-                <td>${p.stock}</td>
-                <td><button class="danger" onclick="deleteProduct(${index})">Delete</button></td>
-            `;
-        });
-    }
-
-    function deleteProduct(index){
-        products.splice(index,1);
-        saveInventory();
-        loadInventory();
-        loadSummary();
-    }
-
-    function saveInventory(){
-        localStorage.setItem("inventory", JSON.stringify(products));
-    }
-
-    /* EMPLOYEES */
-    function loadEmployees(){
-        let empTable = document.getElementById("empTable");
-
-        users.filter(u=>u.role==="EMPLOYEE").forEach(emp=>{
-            let row = empTable.insertRow();
-            row.innerHTML = `
-                <td>${emp.name}</td>
-                <td>${emp.email}</td>
-            `;
-        });
-    }
-
-    /* DROPDOWNS */
-    function loadDropdowns(){
-        let custSel = document.getElementById("custSelect");
-        let empSel = document.getElementById("empSelect");
-
-        custSel.innerHTML="";
-        empSel.innerHTML="";
-
-        users.filter(u=>u.role==="CUSTOMER").forEach(c=>{
-            custSel.innerHTML += `<option value="${c.email}">${c.name}</option>`;
-        });
-
-        users.filter(u=>u.role==="EMPLOYEE").forEach(e=>{
-            empSel.innerHTML += `<option value="${e.email}">${e.name}</option>`;
-        });
-    }
-
-    /* ASSIGN */
-    function assignCustomer(){
-        let cust = document.getElementById("custSelect").value;
-        let emp = document.getElementById("empSelect").value;
-
-        if(!cust || !emp){
-            alert("Select both fields!");
-            return;
+    // 🔔 Resolve Single Alert
+    async function resolveAlert(id) {
+        const res = await api("PUT", `/alerts/${id}/resolve`);
+        if (res.success) {
+            showToast("Alert resolved");
+            loadDashboard();
+        } else {
+            showToast(res.message, "error");
         }
-
-        assignments.push({customer:cust, employee:emp});
-        localStorage.setItem("assignments", JSON.stringify(assignments));
-
-        document.getElementById("assignMsg").innerText="Customer Assigned Successfully!";
     }
 
-    /* ORDERS */
-    function loadOrders(){
-        let table = document.getElementById("orderTable");
-
-        orders.forEach(o=>{
-            let row = table.insertRow();
-            row.innerHTML = `
-                <td>${o.id}</td>
-                <td>${o.customer}</td>
-                <td>${o.product}</td>
-                <td>${o.qty}</td>
-                <td>${o.status}</td>
-                <td>${o.dispatch}</td>
-            `;
-        });
+    // 🔔 Resolve All Alerts
+    async function resolveAllAlerts() {
+        const res = await api("GET", "/alerts/active");
+        if (res.success) {
+            await Promise.all(
+                res.data.map(a => api("PUT", `/alerts/${a.id}/resolve`))
+            );
+            showToast("All alerts resolved!");
+            loadDashboard();
+        }
     }
 
-    /* LOGOUT */
-    function logout(){
-        localStorage.removeItem("currentUser");
-        window.location.href="login.html";
-    }
-
+    // 🚀 Initial Load
+    loadDashboard();
 </script>
-
-</body>
-</html>

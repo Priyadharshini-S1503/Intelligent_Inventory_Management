@@ -1,46 +1,36 @@
 package com.inventra.inventra.security;
-
-import java.util.Date;
-
+import io.jsonwebtoken.*;
+import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
-
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
-import io.jsonwebtoken.SignatureAlgorithm;
+import java.security.Key;
+import java.util.Date;
+import java.util.HashMap;
 
 @Component
 public class JWTUtility {
+    @Value("${jwt.secret}") private String secret;
+    @Value("${jwt.expiration}") private long expiration;
 
-    private final String SECRET = "inventra-secret-key";
+    private Key getSigningKey() { return Keys.hmacShaKeyFor(secret.getBytes()); }
 
-    public String generateToken(String user, String role) {
-
-        return Jwts.builder()
-                .setSubject(user)
-                .claim("role", role)
+    public String generateToken(UserDetails ud) {
+        return Jwts.builder().setClaims(new HashMap<>()).setSubject(ud.getUsername())
                 .setIssuedAt(new Date())
-                .setExpiration(new Date(System.currentTimeMillis() + 86400000))
-                .signWith(SignatureAlgorithm.HS256, SECRET)
-                .compact();
+                .setExpiration(new Date(System.currentTimeMillis()+expiration))
+                .signWith(getSigningKey(), SignatureAlgorithm.HS256).compact();
     }
-
-    public String getEmailFromToken(String token) {
-        return getClaims(token).getSubject();
+    public String extractUsername(String token) {
+        return Jwts.parserBuilder().setSigningKey(getSigningKey()).build()
+                .parseClaimsJws(token).getBody().getSubject();
     }
-
-    public String getRoleFromToken(String token) {
-        return (String) getClaims(token).get("role");
-    }
-
-    public boolean isTokenExpired(String token) {
-        return getClaims(token).getExpiration().before(new Date());
-    }
-
-    private Claims getClaims(String token) {
-
-        return Jwts.parser()
-                .setSigningKey(SECRET)
-                .parseClaimsJws(token)
-                .getBody();
+    public boolean validateToken(String token, UserDetails ud) {
+        try {
+            String u = extractUsername(token);
+            Date exp = Jwts.parserBuilder().setSigningKey(getSigningKey()).build()
+                    .parseClaimsJws(token).getBody().getExpiration();
+            return u.equals(ud.getUsername()) && !exp.before(new Date());
+        } catch (Exception e) { return false; }
     }
 }

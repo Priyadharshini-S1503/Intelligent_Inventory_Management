@@ -1,149 +1,47 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Register</title>
-
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            background: linear-gradient(to right, #6a11cb, #2575fc);
-            font-family: Arial, sans-serif;
-        }
-
-        .card {
-            width: 360px;
-            padding: 30px;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 8px 20px rgba(0,0,0,0.25);
-            text-align: center;
-        }
-
-        h2 {
-            margin-bottom: 20px;
-        }
-
-        .card input,
-        .card select {
-            width: 100%;
-            padding: 12px;
-            margin: 8px 0;
-            border-radius: 6px;
-            border: 1px solid #ccc;
-        }
-
-        .btn {
-            width: 100%;
-            padding: 12px;
-            background: #2575fc;
-            color: white;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-
-        .btn:hover {
-            background: #1a5fd6;
-        }
-
-        .link {
-            margin-top: 15px;
-            display: block;
-            color: #2575fc;
-            cursor: pointer;
-            text-decoration: none;
-        }
-
-        #msg {
-            margin-top: 10px;
-            color: red;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="card">
-
-    <h2>Register</h2>
-
-    <input type="text" id="name" placeholder="Full Name">
-
-    <input type="email" id="email" placeholder="Email">
-
-    <input type="password" id="password" placeholder="Password">
-
-    <input type="password" id="cpassword" placeholder="Confirm Password">
-
-    <select id="role">
-        <option value="">-- Select Role --</option>
-        <option value="ADMIN">Admin</option>
-        <option value="EMPLOYEE">Employee</option>
-        <option value="CUSTOMER">User</option>
-    </select>
-
-    <p id="msg"></p>
-
-    <button class="btn" onclick="register()">Register</button>
-
-    <!-- Login Link -->
-    <a class="link" href="login.html">Already have account? Login</a>
-
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Inventra – Register</title>
+    <link rel="stylesheet" href="css/style.css"></head>
+<body class="auth-body">
+<div class="auth-card" style="width:480px;">
+    <div class="auth-logo"><h1>📦 Inventra</h1><p>Create your account</p></div>
+    <form id="registerForm">
+        <div class="form-row">
+            <div class="form-group"><label>Username</label><input type="text" id="username" class="form-control" required></div>
+            <div class="form-group"><label>Full Name</label><input type="text" id="fullName" class="form-control" required></div>
+        </div>
+        <div class="form-group"><label>Email</label><input type="email" id="email" class="form-control" required></div>
+        <div class="form-group"><label>Phone</label><input type="text" id="phoneNumber" class="form-control"></div>
+        <div class="form-row">
+            <div class="form-group"><label>Password</label><input type="password" id="password" class="form-control" required></div>
+            <div class="form-group"><label>Role</label>
+                <select id="role" class="form-control">
+                    <option value="EMPLOYEE">Employee</option>
+                    <option value="ADMIN">Admin</option>
+                    <option value="CUSTOMER">Customer</option>
+                </select></div>
+        </div>
+        <div id="errMsg" style="color:#dc2626;font-size:13px;margin-bottom:10px;display:none;"></div>
+        <div id="okMsg"  style="color:#16a34a;font-size:13px;margin-bottom:10px;display:none;"></div>
+        <button type="submit" class="auth-submit">Register</button>
+    </form>
+    <div class="auth-link"><a href="login.html">Already have an account? Login</a></div>
 </div>
-
+<script src="js/api.js"></script>
 <script>
-    function register(){
-
-        let name = document.getElementById("name").value;
-        let email = document.getElementById("email").value;
-        let pass = document.getElementById("password").value;
-        let cpass = document.getElementById("cpassword").value;
-        let role = document.getElementById("role").value;
-        let msg = document.getElementById("msg");
-
-        if(!name || !email || !pass || !cpass || !role){
-            msg.innerText = "All fields required!";
-            return;
-        }
-
-        if(pass !== cpass){
-            msg.innerText = "Passwords not match!";
-            return;
-        }
-
-        let users = JSON.parse(localStorage.getItem("users")) || [];
-
-        let exists = users.find(u => u.email === email);
-
-        if(exists){
-            msg.innerText = "Email already registered!";
-            return;
-        }
-
-        users.push({
-            name,
-            email,
-            password: pass,
-            role
-        });
-
-        localStorage.setItem("users", JSON.stringify(users));
-
-        msg.style.color="green";
-        msg.innerText = "Registered Successfully! Please Login.";
-
-        // Auto redirect after 2 sec
-        setTimeout(()=>{
-            window.location.href="login.html";
-        },2000);
-    }
-</script>
-
-</body>
-</html>
+    document.getElementById("registerForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const err = document.getElementById("errMsg"), ok = document.getElementById("okMsg");
+      err.style.display = ok.style.display = "none";
+      const res = await api("POST", "/auth/signup", {
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value,
+        email: document.getElementById("email").value,
+        fullName: document.getElementById("fullName").value,
+        phoneNumber: document.getElementById("phoneNumber").value,
+        role: document.getElementById("role").value });
+      if (res.success) {
+        ok.textContent = "Registered! Redirecting..."; ok.style.display = "block";
+        setTimeout(() => window.location.href = "login.html", 1800);
+      } else { err.textContent = res.message; err.style.display = "block"; }
+    });
+</script></body></html>

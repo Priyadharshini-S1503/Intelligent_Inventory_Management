@@ -1,124 +1,35 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Login</title>
-    <style>
-        body{
-        margin:0;
-        height:100vh;
-        display:flex;
-        justify-content:center;
-        align-items:center;
-        background:linear-gradient(to right,#4e73df,#1cc88a);
-        font-family:Arial;
-        }
-        .card{
-        background:white;
-        padding:30px;
-        width:350px;
-        border-radius:10px;
-        box-shadow:0 0 15px rgba(0,0,0,.3);
-        text-align:center;
-        }
-        input{
-        width:100%;
-        padding:10px;
-        margin:10px 0;
-        }
-        button{
-        width:100%;
-        padding:10px;
-        background:#4e73df;
-        color:white;
-        border:none;
-        cursor:pointer;
-        border-radius:5px;
-        }
-        button:hover{
-        background:#2e59d9;
-        }
-        a{
-        display:block;
-        margin-top:10px;
-        text-align:center;
-        cursor:pointer;
-        text-decoration:none;
-        }
-        .register-link{
-        margin-top:15px;
-        font-size:14px;
-        }
-        .register-link span{
-        color:#4e73df;
-        font-weight:bold;
-        cursor:pointer;
-        }
-        .register-link span:hover{
-        text-decoration:underline;
-        }
-        #msg{
-        color:red;
-        margin-top:10px;
-        }
-    </style>
-</head>
-<body>
-
-<div class="card">
-    <h2>EV Management Login</h2>
-
-    <input type="email" id="email" placeholder="Email">
-    <input type="password" id="password" placeholder="Password">
-
-    <button onclick="login()">Login</button>
-
-    <a onclick="forgot()">Forgot Password?</a>
-
-    <!-- NEW REGISTER SECTION -->
-    <div class="register-link">
-        Don’t have an account?
-        <span onclick="goRegister()">REGISTER</span>
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Inventra – Login</title>
+    <link rel="stylesheet" href="css/style.css"></head>
+<body class="auth-body">
+<div class="auth-card">
+    <div class="auth-logo"><h1>📦 Inventra</h1><p>Intelligent Inventory Management</p></div>
+    <form id="loginForm">
+        <div class="form-group"><label>Username</label>
+            <input type="text" id="username" class="form-control" placeholder="Enter username" required></div>
+        <div class="form-group"><label>Password</label>
+            <input type="password" id="password" class="form-control" placeholder="Enter password" required></div>
+        <div id="errMsg" style="color:#dc2626;font-size:13px;margin-bottom:10px;display:none;"></div>
+        <button type="submit" class="auth-submit" id="loginBtn">Login</button>
+    </form>
+    <div class="auth-link">
+        <a href="forgot.html">Forgot password?</a> &nbsp;|&nbsp; <a href="register.html">Create account</a>
     </div>
-
-    <p id="msg"></p>
-
 </div>
-
+<script src="js/api.js"></script>
 <script>
-    function login(){
-
-    let emailValue = document.getElementById("email").value;
-    let passwordValue = document.getElementById("password").value;
-    let msg = document.getElementById("msg");
-
-    if(emailValue==="" || passwordValue===""){
-    msg.innerText="Please fill all fields!";
-    return;
-    }
-
-    let users = JSON.parse(localStorage.getItem("users")) || [];
-
-    let user = users.find(u =>
-    u.email === emailValue &&
-    u.password === passwordValue
-    );
-
-    if(user){
-    localStorage.setItem("currentUser", JSON.stringify(user));
-    window.location.href = "dashboard.html";
-    }else{
-    msg.innerText="Invalid Login!";
-    }
-    }
-
-    function forgot(){
-    alert("Contact Admin to reset password.");
-    }
-
-    function goRegister(){
-    window.location.href = "register.html";
-    }
-</script>
-
-</body>
-</html>
+    if (isLoggedIn()) redirectByRole(getUser().role);
+    document.getElementById("loginForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const btn = document.getElementById("loginBtn"), err = document.getElementById("errMsg");
+      btn.textContent = "Logging in..."; btn.disabled = true; err.style.display = "none";
+      const res = await api("POST", "/auth/login", {
+        username: document.getElementById("username").value,
+        password: document.getElementById("password").value });
+      btn.textContent = "Login"; btn.disabled = false;
+      if (res.success) {
+        setAuth(res.data.token, { username: res.data.username, role: res.data.role });
+        redirectByRole(res.data.role);
+      } else { err.textContent = res.message || "Invalid credentials"; err.style.display = "block"; }
+    });
+</script></body></html>

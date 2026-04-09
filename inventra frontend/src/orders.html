@@ -1,120 +1,94 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Orders</title>
-    <style>
-        body{margin:0;font-family:Arial;background:#f4f6f9;}
-        .container{display:flex;height:100vh;}
-        .sidebar{width:220px;background:#4e73df;color:white;padding:20px;}
-        .sidebar a{display:block;color:white;padding:10px;text-decoration:none;margin:5px 0;}
-        .content{flex:1;padding:30px;}
-        table{width:100%;background:white;border-collapse:collapse;}
-        th,td{padding:10px;border:1px solid #ddd;text-align:center;}
-        button{padding:5px;}
-    </style>
-</head>
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Inventra – Transactions</title>
+    <link rel="stylesheet" href="css/style.css"></head>
 <body>
-
-<script>
-    let user=JSON.parse(localStorage.getItem("currentUser"));
-    if(!user) location.href="login.html";
-</script>
-
-<div class="container">
-
-    <div class="sidebar" id="side"></div>
-
-    <div class="content">
-        <h2>Orders</h2>
-        <table id="table"></table>
-    </div>
-
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span>📦</span> Inventra</div>
+        <nav class="sidebar-nav" id="sideNav"></nav>
+        <div class="sidebar-footer">
+            <div style="font-size:13px;color:#94a3b8;margin-bottom:10px;" id="userInfo"></div>
+            <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header"><div><h1>Transaction History</h1><p>Complete audit trail of all stock movements</p></div></div>
+        <div class="card" style="margin-bottom:20px;"><div class="card-body">
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;align-items:end;">
+                <div class="form-group" style="margin:0"><label>Type</label>
+                    <select id="typeFilter" class="form-control"><option value="">All</option><option value="STOCK_IN">Stock In</option><option value="STOCK_OUT">Stock Out</option></select></div>
+                <div class="form-group" style="margin:0"><label>Performed By</label><input type="text" id="userFilter" class="form-control" placeholder="Username"></div>
+                <div class="form-group" style="margin:0"><label>From</label><input type="date" id="startDate" class="form-control"></div>
+                <div class="form-group" style="margin:0"><label>To</label><input type="date" id="endDate" class="form-control"></div>
+                <div class="form-group" style="margin:0"><label>Min Qty</label><input type="number" id="minQty" class="form-control" placeholder="e.g. 10"></div>
+                <div><button class="btn btn-primary" onclick="applyFilters()">Apply</button>
+                    <button class="btn btn-secondary" style="margin-left:8px;" onclick="clearFilters()">Clear</button></div>
+            </div>
+        </div></div>
+        <div class="stats-grid" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px;">
+            <div class="stat-card blue"><div class="stat-label">Total</div><div class="stat-value" id="totalCount">–</div></div>
+            <div class="stat-card green"><div class="stat-label">Stock In</div><div class="stat-value" id="inCount">–</div></div>
+            <div class="stat-card red"><div class="stat-label">Stock Out</div><div class="stat-value" id="outCount">–</div></div>
+            <div class="stat-card orange"><div class="stat-label">Total Qty</div><div class="stat-value" id="totalQty">–</div></div>
+        </div>
+        <div class="card"><div class="card-body" style="padding:0;"><div class="table-wrapper">
+            <table><thead><tr><th>#</th><th>Product</th><th>Type</th><th>Qty</th><th>By</th><th>Notes</th><th>Date</th></tr></thead>
+                <tbody id="txnTable"><tr><td colspan="7" style="text-align:center;padding:30px;color:#94a3b8;">Loading...</td></tr></tbody></table>
+        </div></div></div>
+    </main>
 </div>
-
+<div class="toast" id="toast"></div>
+<script src="js/api.js"></script>
 <script>
-    let orders=JSON.parse(localStorage.getItem("orders"))||[];
+    requireAuth();
+    const user = getUser();
+    document.getElementById("userInfo").textContent = user.username + " (" + user.role + ")";
+    const navLinks = {
+      ADMIN:    [["admindashboard.html","🏠 Dashboard"],["inventory.html","📋 Inventory"],["orders.html","🔄 Transactions"],["reports.html","📊 Reports"],["profile.html","👤 Profile"]],
+      EMPLOYEE: [["employee.html","🏠 Dashboard"],["inventory.html","📋 Inventory"],["orders.html","🔄 Transactions"],["profile.html","👤 Profile"]],
+    };
+    document.getElementById("sideNav").innerHTML = (navLinks[user.role]||navLinks.EMPLOYEE).map(([h,l])=>
+      `<a class="nav-item${h.includes("orders")?" active":""}" href="${h}"><span class="icon">${l.split(" ")[0]}</span> ${l.split(" ").slice(1).join(" ")}</a>`).join("");
 
-    if(user.role==="ADMIN"){
-    side.innerHTML=`<h3>EV</h3>
-    <a href="dashboard.html">Dashboard</a>
-    <a href="inventory.html">Inventory</a>
-    <a href="orders.html">Orders</a>
-    <a href="#" onclick="logout()">Logout</a>`;
+    async function loadTransactions(params = "") {
+      const res = await api("GET", "/transactions" + (params ? "/filter?" + params : ""));
+      if (res.success) renderTable(res.data);
     }
 
-    if(user.role==="EMPLOYEE"){
-    side.innerHTML=`<h3>EV</h3>
-    <a href="dashboard.html">Dashboard</a>
-    <a href="orders.html">Manage Orders</a>
-    <a href="#" onclick="logout()">Logout</a>`;
+    function renderTable(data) {
+      document.getElementById("totalCount").textContent = data.length;
+      document.getElementById("inCount").textContent  = data.filter(t=>t.transactionType==="STOCK_IN").length;
+      document.getElementById("outCount").textContent = data.filter(t=>t.transactionType==="STOCK_OUT").length;
+      document.getElementById("totalQty").textContent = data.reduce((s,t)=>s+t.quantity,0);
+      const tbody = document.getElementById("txnTable");
+      if (!data.length) { tbody.innerHTML = "<tr><td colspan='7' style='text-align:center;padding:30px;color:#94a3b8;'>No transactions found</td></tr>"; return; }
+      tbody.innerHTML = data.map((t,i)=>`
+        <tr><td style="color:#94a3b8;font-size:12px;">${i+1}</td>
+        <td><strong>${t.productName}</strong></td>
+        <td><span class="badge ${t.transactionType==="STOCK_IN"?"badge-success":"badge-danger"}">${t.transactionType.replace("_"," ")}</span></td>
+        <td><strong>${t.quantity}</strong></td><td>${t.performedBy||"–"}</td>
+        <td style="color:#64748b;font-size:13px;">${t.notes||"–"}</td>
+        <td style="font-size:13px;">${new Date(t.transactionDate).toLocaleString()}</td></tr>`).join("");
     }
 
-    if(user.role==="CUSTOMER"){
-    side.innerHTML=`<h3>EV</h3>
-    <a href="dashboard.html">Dashboard</a>
-    <a href="cart.html">Add To Cart</a>
-    <a href="orders.html">My Orders</a>
-    <a href="#" onclick="logout()">Logout</a>`;
+    function applyFilters() {
+      const p = new URLSearchParams();
+      const type = document.getElementById("typeFilter").value;
+      const usr  = document.getElementById("userFilter").value;
+      const s    = document.getElementById("startDate").value;
+      const e    = document.getElementById("endDate").value;
+      const mq   = document.getElementById("minQty").value;
+      if (type) p.append("transactionType", type);
+      if (usr)  p.append("performedBy", usr);
+      if (s)    p.append("startDate", s + "T00:00:00");
+      if (e)    p.append("endDate", e + "T23:59:59");
+      if (mq)   p.append("minQuantity", mq);
+      loadTransactions(p.toString());
     }
 
-    function render(){
-    table.innerHTML="<tr><th>ID</th><th>Customer</th><th>Product</th><th>Status</th><th>Dispatch</th><th>Action</th></tr>";
-
-    orders.forEach((o,i)=>{
-
-    if(user.role==="CUSTOMER" && o.customer!==user.name) return;
-
-    let action="";
-
-    if(user.role==="EMPLOYEE"){
-    if(o.status==="Pending"){
-    action=`<button onclick="approve(${i})">Take</button>
-    <button onclick="decline(${i})">Decline</button>`;
+    function clearFilters() {
+      ["typeFilter","userFilter","startDate","endDate","minQty"].forEach(id => document.getElementById(id).value = "");
+      loadTransactions();
     }
-    if(o.status==="Approved"){
-    action=`<input type="date" id="d${i}">
-    <button onclick="dispatch(${i})">Dispatch</button>`;
-    }
-    }
-
-    table.innerHTML+=`
-    <tr>
-    <td>${o.id}</td>
-    <td>${o.customer}</td>
-    <td>${o.product}</td>
-    <td>${o.status}</td>
-    <td>${o.dispatch}</td>
-    <td>${action}</td>
-    </tr>`;
-    });
-    }
-    render();
-
-    function approve(i){
-    orders[i].status="Approved";
-    save();
-    }
-    function decline(i){
-    orders[i].status="Declined";
-    save();
-    }
-    function dispatch(i){
-    let date=document.getElementById("d"+i).value;
-    orders[i].dispatch=date;
-    orders[i].status="Dispatched";
-    save();
-    }
-
-    function save(){
-    localStorage.setItem("orders",JSON.stringify(orders));
-    render();
-    }
-
-    function logout(){
-    localStorage.removeItem("currentUser");
-    location.href="login.html";
-    }
-</script>
-
-</body>
-</html>
+    loadTransactions();
+</script></body></html>

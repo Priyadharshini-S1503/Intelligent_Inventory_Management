@@ -1,104 +1,26 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Reset Password</title>
-
-    <style>
-        body{
-            margin:0;
-            height:100vh;
-            display:flex;
-            justify-content:center;
-            align-items:center;
-            background:linear-gradient(to right,#ff9966,#ff5e62);
-            font-family:Segoe UI;
-        }
-
-        .card{
-            width:350px;
-            padding:30px;
-            background:white;
-            border-radius:10px;
-            box-shadow:0 10px 25px rgba(0,0,0,0.2);
-            text-align:center;
-        }
-
-        input{
-            width:100%;
-            padding:10px;
-            margin:8px 0;
-        }
-
-        button{
-            width:100%;
-            padding:10px;
-            background:#ff5e62;
-            color:white;
-            border:none;
-            border-radius:5px;
-            cursor:pointer;
-        }
-
-        button:hover{
-            background:#e0484d;
-        }
-
-        #msg{
-            margin-top:10px;
-            color:red;
-        }
-    </style>
-</head>
-
-<body>
-
-<div class="card">
-    <h2>Reset Password</h2>
-
-    <input type="email" id="email" placeholder="Enter Registered Email">
-
-    <input type="password" id="newpass" placeholder="New Password">
-
-    <button onclick="resetPassword()">Reset Password</button>
-
-    <p id="msg"></p>
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Inventra – Forgot Password</title>
+    <link rel="stylesheet" href="css/style.css"></head>
+<body class="auth-body">
+<div class="auth-card">
+    <div class="auth-logo"><h1>📦 Inventra</h1><p>Reset your password</p></div>
+    <form id="forgotForm">
+        <div class="form-group"><label>Registered Email</label>
+            <input type="email" id="email" class="form-control" placeholder="email@example.com" required></div>
+        <div id="errMsg" style="color:#dc2626;font-size:13px;margin-bottom:10px;display:none;"></div>
+        <div id="okMsg"  style="color:#16a34a;font-size:13px;margin-bottom:10px;display:none;"></div>
+        <button type="submit" class="auth-submit">Send Reset Link</button>
+    </form>
+    <div class="auth-link"><a href="login.html">Back to Login</a></div>
 </div>
-
+<script src="js/api.js"></script>
 <script>
-
-    function resetPassword(){
-
-        let email=document.getElementById("email").value;
-        let newpass=document.getElementById("newpass").value;
-        let msg=document.getElementById("msg");
-
-        let users=JSON.parse(localStorage.getItem("users")) || [];
-
-        let user=users.find(u => u.email===email);
-
-        if(!user){
-            msg.innerText="Email not found!";
-            return;
-        }
-
-        if(newpass.length < 4){
-            msg.innerText="Password must be at least 4 characters!";
-            return;
-        }
-
-        user.password=newpass;
-
-        localStorage.setItem("users",JSON.stringify(users));
-
-        msg.style.color="green";
-        msg.innerText="Password Updated Successfully!";
-
-        setTimeout(()=>{
-            window.location.href="login.html";
-        },2000);
-    }
-
-</script>
-
-</body>
-</html>
+    document.getElementById("forgotForm").addEventListener("submit", async e => {
+      e.preventDefault();
+      const err = document.getElementById("errMsg"), ok = document.getElementById("okMsg");
+      err.style.display = ok.style.display = "none";
+      const res = await api("POST", "/auth/forgot-password", { email: document.getElementById("email").value });
+      if (res.success) { ok.textContent = res.message; ok.style.display = "block"; }
+      else { err.textContent = res.message; err.style.display = "block"; }
+    });
+</script></body></html>

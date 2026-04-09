@@ -1,37 +1,81 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Profile</title>
-    <style>
-        body{font-family:Segoe UI;background:#f8f9fc;padding:50px;}
-        .card{
-        background:white;
-        padding:30px;
-        border-radius:8px;
-        box-shadow:0 2px 10px rgba(0,0,0,.1);
-        width:400px;
-        }
-    </style>
-</head>
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Inventra – Profile</title>
+    <link rel="stylesheet" href="css/style.css"></head>
 <body>
-
-<script>
-    let user=JSON.parse(localStorage.getItem("currentUser"));
-    if(!user) window.location.href="login.html";
-</script>
-
-<div class="card">
-    <h2>Profile</h2>
-    <p><b>Name:</b> <span id="name"></span></p>
-    <p><b>Email:</b> <span id="email"></span></p>
-    <p><b>Role:</b> <span id="role"></span></p>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span>📦</span> Inventra</div>
+        <nav class="sidebar-nav" id="sideNav"></nav>
+        <div class="sidebar-footer">
+            <div style="font-size:13px;color:#94a3b8;margin-bottom:10px;" id="userInfo"></div>
+            <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header"><div><h1>👤 My Profile</h1><p>View and update your account</p></div></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;max-width:860px;">
+            <div class="card">
+                <div class="card-header"><h2>Account Info</h2></div>
+                <div class="card-body">
+                    <div style="text-align:center;margin-bottom:20px;">
+                        <div style="width:72px;height:72px;background:#dbeafe;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:32px;">👤</div>
+                        <div style="margin-top:10px;font-size:18px;font-weight:700;" id="profileName">–</div>
+                        <div id="profileRole" style="margin-top:4px;"></div>
+                    </div>
+                    <table style="width:100%;font-size:14px;">
+                        <tr><td style="color:#64748b;padding:8px 0;width:40%;">Username</td><td id="pUsername" style="font-weight:500;">–</td></tr>
+                        <tr><td style="color:#64748b;padding:8px 0;">Role</td><td id="pRole" style="font-weight:500;">–</td></tr>
+                    </table>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-header"><h2>Change Password</h2></div>
+                <div class="card-body">
+                    <div class="form-group"><label>Current Password</label><input type="password" id="currentPwd" class="form-control" placeholder="Current password"></div>
+                    <div class="form-group"><label>New Password</label><input type="password" id="newPwd" class="form-control" placeholder="New password (min 6 chars)"></div>
+                    <div class="form-group"><label>Confirm New Password</label><input type="password" id="confirmPwd" class="form-control" placeholder="Confirm new password"></div>
+                    <div id="pwdMsg" style="font-size:13px;margin-bottom:10px;display:none;"></div>
+                    <button class="btn btn-primary" onclick="changePassword()">Update Password</button>
+                </div>
+            </div>
+        </div>
+    </main>
 </div>
-
+<div class="toast" id="toast"></div>
+<script src="js/api.js"></script>
 <script>
-    document.getElementById("name").innerText=user.name;
-    document.getElementById("email").innerText=user.email;
-    document.getElementById("role").innerText=user.role;
-</script>
+    requireAuth();
+    const user = getUser();
+    document.getElementById("userInfo").textContent = user.username + " (" + user.role + ")";
+    document.getElementById("profileName").textContent = user.username || "–";
+    document.getElementById("pUsername").textContent = user.username || "–";
+    document.getElementById("pRole").textContent = user.role || "–";
+    const rColors = { ADMIN:"badge-danger", EMPLOYEE:"badge-info", CUSTOMER:"badge-success" };
+    document.getElementById("profileRole").innerHTML = `<span class="badge ${rColors[user.role]||"badge-secondary"}">${user.role}</span>`;
+    const navLinks = {
+      ADMIN:    [["admindashboard.html","🏠 Dashboard"],["inventory.html","📋 Inventory"],["orders.html","🔄 Transactions"],["reports.html","📊 Reports"],["profile.html","👤 Profile"]],
+      EMPLOYEE: [["employee.html","🏠 Dashboard"],["inventory.html","📋 Inventory"],["orders.html","🔄 Transactions"],["profile.html","👤 Profile"]],
+      CUSTOMER: [["customer.html","🏠 Home"],["customer.html#products","🛍️ Browse"],["profile.html","👤 Profile"]],
+    };
+    document.getElementById("sideNav").innerHTML = (navLinks[user.role]||navLinks.EMPLOYEE).map(([h,l])=>
+      `<a class="nav-item${h.includes("profile")?" active":""}" href="${h}"><span class="icon">${l.split(" ")[0]}</span> ${l.split(" ").slice(1).join(" ")}</a>`).join("");
 
-</body>
-</html>
+    async function changePassword() {
+      const cur = document.getElementById("currentPwd").value;
+      const np  = document.getElementById("newPwd").value;
+      const cp  = document.getElementById("confirmPwd").value;
+      const msg = document.getElementById("pwdMsg");
+      msg.style.display = "none";
+      if (!cur||!np||!cp) { msg.textContent="All fields required."; msg.style.color="#dc2626"; msg.style.display="block"; return; }
+      if (np !== cp) { msg.textContent="Passwords do not match."; msg.style.color="#dc2626"; msg.style.display="block"; return; }
+      if (np.length < 6) { msg.textContent="Min 6 characters."; msg.style.color="#dc2626"; msg.style.display="block"; return; }
+      const res = await api("POST", "/auth/change-password", { currentPassword: cur, newPassword: np });
+      if (res.success) {
+        msg.textContent = "Password updated!"; msg.style.color = "#16a34a"; msg.style.display = "block";
+        document.getElementById("currentPwd").value = "";
+        document.getElementById("newPwd").value = "";
+        document.getElementById("confirmPwd").value = "";
+        showToast("Password updated successfully!");
+      } else { msg.textContent = res.message; msg.style.color = "#dc2626"; msg.style.display = "block"; }
+    }
+</script></body></html>

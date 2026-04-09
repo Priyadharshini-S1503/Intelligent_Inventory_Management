@@ -1,65 +1,99 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>User</title>
-
-    <style>
-        body{margin:0;font-family:Arial;background:#fafafa;}
-
-        .top{
-        background:#6a11cb;
-        color:white;
-        padding:15px;
-        display:flex;
-        justify-content:space-between;
-        }
-
-        .box{
-        margin:30px;
-        padding:20px;
-        background:white;
-        border-radius:8px;
-        box-shadow:0 2px 10px gray;
-        }
-
-        button{
-        background:red;
-        color:white;
-        border:none;
-        padding:8px 15px;
-        border-radius:5px;
-        }
-    </style>
-</head>
-
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Inventra – Customer</title>
+    <link rel="stylesheet" href="css/style.css"></head>
 <body>
-
-<script>
-    let user=JSON.parse(localStorage.getItem("currentUser"));
-
-    if(!user||user.role!=="CUSTOMER"){
-    location.href="login.html";
-    }
-</script>
-
-<div class="top">
-    <h3>User Dashboard</h3>
-    <button onclick="logout()">Logout</button>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span>📦</span> Inventra</div>
+        <nav class="sidebar-nav">
+            <a class="nav-item active" href="customer.html"><span class="icon">🏠</span> Home</a>
+            <a class="nav-item" href="customer.html#products"><span class="icon">🛍️</span> Browse Products</a>
+            <a class="nav-item" href="profile.html"><span class="icon">👤</span> My Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div style="font-size:13px;color:#94a3b8;margin-bottom:6px;" id="userInfo"></div>
+            <span style="background:#dcfce7;color:#15803d;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">🛒 CUSTOMER</span>
+            <button class="logout-btn" style="margin-top:10px;" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="welcome-banner">
+            <h2 style="font-size:22px;font-weight:700;">Welcome, <span id="welcomeName"></span>! 🛒</h2>
+            <p style="font-size:14px;opacity:0.85;margin-top:6px;">Browse our product catalog and check real-time availability.</p>
+        </div>
+        <div class="toolbar" id="products">
+            <div class="search-box" style="flex:1;"><input type="text" id="searchInput" placeholder="Search products..." oninput="filterProducts()"></div>
+            <select class="form-control" id="categoryFilter" onchange="filterProducts()"><option value="">All Categories</option></select>
+            <select class="form-control" id="stockFilter" onchange="filterProducts()">
+                <option value="">All Availability</option>
+                <option value="instock">In Stock</option>
+                <option value="low">Low Stock</option>
+                <option value="out">Out of Stock</option>
+            </select>
+        </div>
+        <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
+            <div style="background:#dbeafe;border-radius:8px;padding:10px 16px;font-size:13px;color:#1d4ed8;font-weight:600;">📦 <span id="totalCount">–</span> Products</div>
+            <div style="background:#dcfce7;border-radius:8px;padding:10px 16px;font-size:13px;color:#15803d;font-weight:600;">✅ <span id="inStockCount">–</span> In Stock</div>
+            <div style="background:#fee2e2;border-radius:8px;padding:10px 16px;font-size:13px;color:#b91c1c;font-weight:600;">❌ <span id="outStockCount">–</span> Out of Stock</div>
+        </div>
+        <div class="product-grid" id="productGrid"><p style="color:#94a3b8;">Loading products...</p></div>
+    </main>
 </div>
-
-<div class="box">
-    <h3>Welcome, <span id="name"></span></h3>
-    <p>Your orders appear here</p>
-</div>
-
+<div class="toast" id="toast"></div>
+<script src="js/api.js"></script>
 <script>
-    document.getElementById("name").innerText=user.name;
+    requireAuth();
+    const user = getUser();
+    if (user.role === "ADMIN") window.location.href = "admindashboard.html";
+    if (user.role === "EMPLOYEE") window.location.href = "employee.html";
+    document.getElementById("welcomeName").textContent = user.username || "";
+    document.getElementById("userInfo").textContent = user.username;
+    let allProducts = [];
 
-    function logout(){
-    localStorage.removeItem("currentUser");
-    location.href="login.html";
+    async function loadProducts() {
+      const res = await api("GET", "/products");
+      if (!res.success) { showToast("Failed to load products", "error"); return; }
+      allProducts = res.data.filter(p => p.status === "ACTIVE");
+      const cats = [...new Set(allProducts.map(p => p.category))];
+      const catSel = document.getElementById("categoryFilter");
+      cats.forEach(c => { const o = document.createElement("option"); o.value = c; o.textContent = c; catSel.appendChild(o); });
+      document.getElementById("totalCount").textContent = allProducts.length;
+      document.getElementById("inStockCount").textContent = allProducts.filter(p=>p.stockQuantity>0).length;
+      document.getElementById("outStockCount").textContent = allProducts.filter(p=>p.stockQuantity===0).length;
+      renderGrid(allProducts);
     }
-</script>
 
-</body>
-</html>
+    function renderGrid(products) {
+      const grid = document.getElementById("productGrid");
+      if (!products.length) { grid.innerHTML = "<p style='color:#94a3b8;grid-column:1/-1;text-align:center;'>No products found.</p>"; return; }
+      grid.innerHTML = products.map(p => {
+        const [label,cls] = p.stockQuantity===0 ? ["Out of Stock","badge-danger"]
+          : p.stockQuantity<=p.minStockLevel ? ["Low Stock","badge-warning"]
+          : ["In Stock","badge-success"];
+        return `<div class="product-card">
+          <div class="pc-body">
+            <div class="pc-cat">${p.category}${p.supplier?" · "+p.supplier:""}</div>
+            <div class="pc-name">${p.name}</div>
+            <div class="pc-price">₹${Number(p.unitPrice).toLocaleString()}</div>
+            <span class="badge ${cls}">${label}</span>
+            <span style="margin-left:8px;font-size:12px;color:#64748b;">${p.stockQuantity>0?p.stockQuantity+" units":""}</span>
+            ${p.description?`<p style="font-size:12px;color:#94a3b8;margin-top:8px;">${p.description.substring(0,70)}...</p>`:""}
+          </div>
+          <div class="pc-footer">SKU: ${p.sku} <span style="float:right">Min: ${p.minStockLevel}</span></div>
+        </div>`;
+      }).join("");
+    }
+
+    function filterProducts() {
+      const s = document.getElementById("searchInput").value.toLowerCase();
+      const c = document.getElementById("categoryFilter").value;
+      const q = document.getElementById("stockFilter").value;
+      renderGrid(allProducts.filter(p => {
+        const ms = p.name.toLowerCase().includes(s)||p.category.toLowerCase().includes(s)||p.sku.toLowerCase().includes(s);
+        const mc = !c || p.category === c;
+        const mq = !q || (q==="instock"&&p.stockQuantity>p.minStockLevel) || (q==="low"&&p.stockQuantity>0&&p.stockQuantity<=p.minStockLevel) || (q==="out"&&p.stockQuantity===0);
+        return ms && mc && mq;
+      }));
+    }
+    loadProducts();
+</script></body></html>

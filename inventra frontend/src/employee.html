@@ -1,65 +1,100 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Employee</title>
-
-    <style>
-        body{margin:0;font-family:Arial;background:#eef2f3;}
-
-        .top{
-        background:#11998e;
-        color:white;
-        padding:15px;
-        display:flex;
-        justify-content:space-between;
-        }
-
-        .box{
-        margin:30px;
-        padding:20px;
-        background:white;
-        border-radius:8px;
-        box-shadow:0 2px 10px gray;
-        }
-
-        button{
-        background:red;
-        color:white;
-        border:none;
-        padding:8px 15px;
-        border-radius:5px;
-        }
-    </style>
-</head>
-
+<!DOCTYPE html><html lang="en">
+<head><meta charset="UTF-8"><title>Inventra – Employee</title>
+    <link rel="stylesheet" href="css/style.css"></head>
 <body>
-
-<script>
-    let user=JSON.parse(localStorage.getItem("currentUser"));
-
-    if(!user||user.role!=="EMPLOYEE"){
-    location.href="login.html";
-    }
-</script>
-
-<div class="top">
-    <h3>Employee Dashboard</h3>
-    <button onclick="logout()">Logout</button>
+<div class="app-layout">
+    <aside class="sidebar">
+        <div class="sidebar-brand"><span>📦</span> Inventra</div>
+        <nav class="sidebar-nav">
+            <a class="nav-item active" href="employee.html"><span class="icon">🏠</span> My Dashboard</a>
+            <a class="nav-item" href="inventory.html"><span class="icon">📋</span> Inventory</a>
+            <a class="nav-item" href="orders.html"><span class="icon">🔄</span> Transactions</a>
+            <a class="nav-item" href="profile.html"><span class="icon">👤</span> My Profile</a>
+        </nav>
+        <div class="sidebar-footer">
+            <div style="font-size:13px;color:#94a3b8;margin-bottom:6px;" id="userInfo"></div>
+            <span style="background:#dbeafe;color:#1d4ed8;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600;">👷 EMPLOYEE</span>
+            <button class="logout-btn" style="margin-top:10px;" onclick="logout()">🚪 Logout</button>
+        </div>
+    </aside>
+    <main class="main-content">
+        <div class="page-header">
+            <div><h1>Welcome, <span id="welcomeName"></span> 👷</h1><p>Employee Portal — Stock management</p></div>
+            <span id="dateTime" style="font-size:13px;color:#64748b;"></span>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card blue"><div class="stat-label">Total Products</div><div class="stat-value" id="totalProducts">–</div></div>
+            <div class="stat-card green"><div class="stat-label">In Stock</div><div class="stat-value" id="inStock">–</div></div>
+            <div class="stat-card red"><div class="stat-label">Out of Stock</div><div class="stat-value" id="outOfStock">–</div></div>
+            <div class="stat-card orange"><div class="stat-label">Low Stock Items</div><div class="stat-value" id="lowStock">–</div></div>
+        </div>
+        <div class="card" style="margin-bottom:24px;">
+            <div class="card-header"><h2>⚡ Quick Actions</h2></div>
+            <div class="card-body">
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:16px;">
+                    <a class="quick-action" href="inventory.html"><div class="qa-icon">📦</div><div class="qa-title">View Inventory</div><div class="qa-desc">Browse all products</div></a>
+                    <a class="quick-action" href="inventory.html"><div class="qa-icon">📥</div><div class="qa-title">Stock In</div><div class="qa-desc">Add incoming stock</div></a>
+                    <a class="quick-action" href="inventory.html"><div class="qa-icon">📤</div><div class="qa-title">Stock Out</div><div class="qa-desc">Record dispatch</div></a>
+                    <a class="quick-action" href="orders.html"><div class="qa-icon">🔄</div><div class="qa-title">Transactions</div><div class="qa-desc">View history</div></a>
+                </div>
+            </div>
+        </div>
+        <div class="card" style="margin-bottom:24px;">
+            <div class="card-header"><h2>🔔 Active Alerts</h2><span class="badge badge-danger" id="alertCount">0</span></div>
+            <div class="card-body" id="alertsContainer"><p style="color:#64748b;">Loading...</p></div>
+        </div>
+        <div class="card">
+            <div class="card-header"><h2>🔄 My Recent Transactions</h2><a href="orders.html" class="btn btn-secondary btn-sm">View All</a></div>
+            <div class="card-body"><div class="table-wrapper">
+                <table><thead><tr><th>Product</th><th>Type</th><th>Qty</th><th>Notes</th><th>Date</th></tr></thead>
+                    <tbody id="myTxns"><tr><td colspan="5" style="text-align:center;color:#94a3b8;">Loading...</td></tr></tbody></table>
+            </div></div>
+        </div>
+    </main>
 </div>
-
-<div class="box">
-    <h3>Welcome, <span id="name"></span></h3>
-    <p>Your customers appear here</p>
-</div>
-
+<div class="toast" id="toast"></div>
+<script src="js/api.js"></script>
 <script>
-    document.getElementById("name").innerText=user.name;
+    requireAuth();
+    const user = getUser();
+    if (user.role === "ADMIN") window.location.href = "admindashboard.html";
+    if (user.role === "CUSTOMER") window.location.href = "customer.html";
+    document.getElementById("welcomeName").textContent = user.username || "";
+    document.getElementById("userInfo").textContent = user.username;
+    document.getElementById("dateTime").textContent = new Date().toLocaleString();
 
-    function logout(){
-    localStorage.removeItem("currentUser");
-    location.href="login.html";
+    async function loadDashboard() {
+      const pRes = await api("GET", "/products");
+      if (pRes.success) {
+        const p = pRes.data;
+        document.getElementById("totalProducts").textContent = p.length;
+        document.getElementById("inStock").textContent = p.filter(x=>x.stockQuantity>x.minStockLevel).length;
+        document.getElementById("outOfStock").textContent = p.filter(x=>x.stockQuantity===0).length;
+        document.getElementById("lowStock").textContent = p.filter(x=>x.stockQuantity>0&&x.stockQuantity<=x.minStockLevel).length;
+      }
+      const aRes = await api("GET", "/alerts/active");
+      document.getElementById("alertCount").textContent = aRes.success ? aRes.data.length : 0;
+      const alertsEl = document.getElementById("alertsContainer");
+      if (aRes.success && aRes.data.length > 0) {
+        alertsEl.innerHTML = aRes.data.slice(0,5).map(a=>`
+          <div class="alert-card ${a.severity.toLowerCase()}">
+            <span class="alert-icon">${a.alertType==="OUT_OF_STOCK"?"🔴":"🟡"}</span>
+            <div><div class="alert-title">${a.productName} — ${a.alertType.replace("_"," ")}</div>
+            <div class="alert-msg">${a.message}</div></div>
+            <span class="badge badge-${a.severity==="HIGH"?"danger":"warning"}" style="margin-left:auto">${a.severity}</span>
+          </div>`).join("");
+      } else alertsEl.innerHTML = "<p style='color:#16a34a;text-align:center;'>✅ No active alerts.</p>";
+
+      const tRes = await api("GET", "/transactions");
+      if (tRes.success) {
+        const mine = tRes.data.filter(t => t.performedBy === user.username).slice(-8).reverse();
+        document.getElementById("myTxns").innerHTML = mine.length ? mine.map(t=>`
+          <tr><td>${t.productName}</td>
+          <td><span class="badge ${t.transactionType==="STOCK_IN"?"badge-success":"badge-danger"}">${t.transactionType.replace("_"," ")}</span></td>
+          <td>${t.quantity}</td><td style="color:#64748b;font-size:13px;">${t.notes||"–"}</td>
+          <td style="font-size:12px;">${new Date(t.transactionDate).toLocaleString()}</td></tr>`).join("")
+        : "<tr><td colspan='5' style='text-align:center;color:#94a3b8;'>No transactions recorded yet.</td></tr>";
+      }
     }
-</script>
-
-</body>
-</html>
+    loadDashboard();
+</script></body></html>
